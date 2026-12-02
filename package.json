@@ -1,0 +1,23 @@
+{
+  "name": "bytecoffee",
+  "version": "2.0.0",
+  "description": "ByteCoffee demonstrativo com MongoDB, cálculo simulado de frete e acompanhamento de etapas até a entrega",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "bytecoffee",
+    "mongodb",
+    "ecommerce"
+  ],
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "mongodb": "^6.16.0"
+  }
+}

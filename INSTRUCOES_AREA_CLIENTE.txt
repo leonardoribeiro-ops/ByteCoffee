@@ -1,0 +1,58 @@
+BYTECOFFEE — ATUALIZAÇÃO DA ÁREA DO CLIENTE
+
+O QUE FOI IMPLEMENTADO
+- Cadastro e login com e-mail e senha.
+- Senhas armazenadas com hash scrypt (não são gravadas em texto puro).
+- Sessão de acesso com token e expiração de 7 dias.
+- Checkout exige login e associa o pedido ao cliente autenticado.
+- Histórico de compras visível apenas na conta do cliente.
+- Status do pedido com etapas: aguardando pagamento, pago, em separação, enviado, em rota e entregue.
+- Cadastro VIP associado ao cliente no banco.
+- VIP10 validado no servidor; o navegador não consegue liberar o desconto sozinho.
+- BYTE5 e HARD30 também são calculados no servidor.
+
+COMO INSTALAR
+1. Faça uma cópia de segurança da pasta atual e do banco.
+2. Extraia os arquivos desta pasta para a pasta do projeto ByteCoffee.
+3. Preserve seu arquivo .env atual. Ele contém as configurações locais do MySQL.
+   Se não existir, copie .env.example para .env e preencha os dados de conexão.
+4. Abra o terminal na pasta ByteCoffee.
+5. Execute: npm install
+6. Execute: node server.js
+7. Acesse: http://localhost:3000
+
+MIGRAÇÃO DO BANCO
+Ao iniciar, o servidor adiciona automaticamente as colunas senha_hash e vip,
+cria a tabela sessoes_clientes e habilita o status em_rota. Não execute novamente
+o banco_de_dados.sql em um banco que já contém compras, pois esse arquivo de
+instalação inicial recria as tabelas e apaga os dados existentes.
+
+CONTAS ANTIGAS
+Se já existia um cliente no banco com o mesmo e-mail de uma compra antiga,
+ele poderá criar uma senha pela opção "Quero me cadastrar". O sistema associa
+a senha à conta já existente, preservando os pedidos antigos.
+
+ATUALIZAR O ANDAMENTO DE UM PEDIDO
+Nesta versão, os pedidos começam em aguardando_pagamento. Para demonstrar a
+progressão no MySQL Workbench, localize o código do pedido e execute, por exemplo:
+
+UPDATE pedidos SET status = 'pago' WHERE codigo = 'CODIGO_DO_PEDIDO';
+UPDATE pedidos SET status = 'em_separacao' WHERE codigo = 'CODIGO_DO_PEDIDO';
+UPDATE pedidos SET status = 'enviado' WHERE codigo = 'CODIGO_DO_PEDIDO';
+UPDATE pedidos SET status = 'em_rota' WHERE codigo = 'CODIGO_DO_PEDIDO';
+UPDATE pedidos SET status = 'entregue' WHERE codigo = 'CODIGO_DO_PEDIDO';
+
+Depois, o cliente pode clicar em "Atualizar" na Área do cliente para visualizar
+a etapa atual. Os pagamentos continuam demonstrativos: não há cobrança real
+nem confirmação automática por uma operadora de pagamento.
+
+OBSERVAÇÃO
+Este é um projeto acadêmico. Para publicar em produção, ainda seriam necessários,
+entre outros itens, HTTPS, política de privacidade, proteção contra tentativas
+repetidas de login, recuperação de senha e integração real com um gateway de pagamento.
+
+AVALIAÇÃO PÓS-ENTREGA E VIP
+A avaliação é liberada somente após o pedido atingir o status 'entregue'. A simulação da última etapa direciona o cliente à seção de avaliações e seleciona o pedido. O servidor verifica a propriedade e o status do pedido e impede avaliações duplicadas.
+O VIP é ativado para a conta autenticada. Entre primeiro na Área do Cliente e depois solicite a participação na seção Grupo VIP. O nome e o e-mail são preenchidos automaticamente; o cupom VIP10 é validado no servidor usando o status VIP armazenado no MongoDB.
+FLUXO AUTOMÁTICO DE PEDIDOS (SIMULAÇÃO)
+Após registrar o pedido, o cliente deve clicar em “Confirmar pagamento (simulação)”. O sistema não cobra valores reais. A partir dessa confirmação, o status avança automaticamente a cada 1 minuto: Pagamento confirmado → Em separação → Enviado → Em rota. Quando estiver em rota, somente o cliente conectado pode clicar em “Confirmar que recebi a entrega”. Depois disso, o sistema direciona para a área de avaliações e seleciona o pedido entregue. As avaliações de demonstração são fictícias e aparecem com o selo “Exemplo demonstrativo” e a indicação “Conteúdo ilustrativo”; a média considera apenas compras verificadas.
