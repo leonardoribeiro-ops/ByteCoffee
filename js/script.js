@@ -1799,3 +1799,187 @@ document.querySelectorAll('a[href="#area-cliente"]').forEach(link => {
 setInterval(() => {
   if (clienteAtual && !document.hidden) carregarPedidosCliente(true);
 }, 15000);
+// Recuperação e redefinição de senha.
+const formRecuperarSenha = document.getElementById("formRecuperarSenha");
+const formRedefinirSenha = document.getElementById("formRedefinirSenha");
+const formLoginRecuperacao = document.getElementById("formLoginCliente");
+const botaoAbrirRecuperacao = document.getElementById("abrirRecuperacaoSenha");
+
+async function lerRespostaRecuperacao(resposta) {
+  let dados = {};
+
+  try {
+    dados = await resposta.json();
+  } catch (erro) {
+    dados = {};
+  }
+
+  if (!resposta.ok) {
+    throw new Error(dados.erro || dados.mensagem || "Não foi possível concluir a solicitação.");
+  }
+
+  return dados;
+}
+
+function mostrarFormularioRecuperacao(tipo) {
+  if (formLoginRecuperacao) {
+    formLoginRecuperacao.hidden = tipo !== "login";
+  }
+
+  if (formRecuperarSenha) {
+    formRecuperarSenha.hidden = tipo !== "recuperar";
+  }
+
+  if (formRedefinirSenha) {
+    formRedefinirSenha.hidden = tipo !== "redefinir";
+  }
+
+  const cadastro = document.getElementById("formCadastroCliente");
+  const colunaCadastro = cadastro?.closest(".cliente-form-coluna");
+
+  if (colunaCadastro) {
+    colunaCadastro.hidden = tipo === "redefinir";
+  }
+}
+
+botaoAbrirRecuperacao?.addEventListener("click", function() {
+  mostrarFormularioRecuperacao("recuperar");
+
+  const emailLogin = formLoginRecuperacao?.elements.namedItem("email")?.value || "";
+  const campoEmail = formRecuperarSenha?.elements.namedItem("email");
+
+  if (campoEmail && emailLogin) {
+    campoEmail.value = emailLogin;
+  }
+
+  mostrarStatusConta("");
+});
+
+document.getElementById("voltarLoginRecuperacao")?.addEventListener("click", function() {
+  mostrarFormularioRecuperacao("login");
+  mostrarStatusConta("");
+});
+
+// Solicita o link de recuperação.
+formRecuperarSenha?.addEventListener("submit", async function(evento) {
+  evento.preventDefault();
+
+  const formulario = evento.currentTarget;
+  const botao = formulario.querySelector('button[type="submit"]');
+  const textoOriginal = botao.textContent;
+  const email = String(new FormData(formulario).get("email") || "").trim().toLowerCase();
+
+  if (!email) {
+    mostrarStatusConta("Informe seu e-mail.", true);
+    return;
+  }
+
+  botao.disabled = true;
+  botao.textContent = "Enviando...";
+
+  try {
+    const resposta = await fetch("/api/clientes/solicitar-recuperacao", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ email })
+    });
+
+    const dados = await lerRespostaRecuperacao(resposta);
+
+    formulario.reset();
+    mostrarFormularioRecuperacao("login");
+
+    mostrarStatusConta(
+      dados.mensagem || "Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha."
+    );
+
+  } catch (erro) {
+    mostrarStatusConta(erro.message, true);
+
+  } finally {
+    botao.disabled = false;
+    botao.textContent = textoOriginal;
+  }
+});
+
+// Verifica se a página foi aberta pelo link enviado ao e-mail.
+const parametrosRecuperacao = new URLSearchParams(window.location.search);
+const tokenRecuperacao = parametrosRecuperacao.get("redefinirSenha");
+
+if (tokenRecuperacao) {
+  mostrarFormularioRecuperacao("redefinir");
+
+  document.getElementById("area-cliente")?.scrollIntoView({
+    behavior: "smooth"
+  });
+}
+
+// Salva a nova senha.
+formRedefinirSenha?.addEventListener("submit", async function(evento) {
+  evento.preventDefault();
+
+  const formulario = evento.currentTarget;
+  const dadosForm = new FormData(formulario);
+
+  const senha = String(dadosForm.get("senha") || "");
+  const confirmarSenha = String(dadosForm.get("confirmarSenha") || "");
+
+  if (!tokenRecuperacao) {
+    mostrarStatusConta("Link de recuperação inválido ou expirado.", true);
+    return;
+  }
+
+  if (!senha || !confirmarSenha) {
+    mostrarStatusConta("Preencha os dois campos de senha.", true);
+    return;
+  }
+
+  if (senha !== confirmarSenha) {
+    mostrarStatusConta("As senhas não são iguais.", true);
+    return;
+  }
+
+  const botao = formulario.querySelector('button[type="submit"]');
+  const textoOriginal = botao.textContent;
+
+  botao.disabled = true;
+  botao.textContent = "Salvando...";
+
+  try {
+    const resposta = await fetch("/api/clientes/redefinir-senha", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        token: tokenRecuperacao,
+        senha: senha
+      })
+    });
+
+    const dados = await lerRespostaRecuperacao(resposta);
+
+    formulario.reset();
+
+    window.history.replaceState(
+      {},
+      document.title,
+      window.location.pathname + "#area-cliente"
+    );
+
+    mostrarFormularioRecuperacao("login");
+
+    mostrarStatusConta(
+      dados.mensagem || "Senha alterada com sucesso! Agora você pode entrar na sua conta."
+    );
+
+  } catch (erro) {
+    mostrarStatusConta(erro.message, true);
+
+  } finally {
+    botao.disabled = false;
+    botao.textContent = textoOriginal;
+  }
+});
