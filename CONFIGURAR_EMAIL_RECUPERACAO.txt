@@ -1,0 +1,18 @@
+CONFIGURAR E-MAIL DE RECUPERAÇÃO DE SENHA - BYTECOFFEE
+
+1. No terminal, dentro da pasta ByteCoffee, execute: npm install
+2. Abra o arquivo .env e adicione as configurações abaixo (use os dados SMTP do seu provedor):
+
+SMTP_HOST=smtp.seuprovedor.com
+SMTP_PORT=587
+SMTP_USER=seu-email@exemplo.com
+SMTP_PASS=sua-senha-de-aplicativo
+SMTP_FROM=ByteCoffee <seu-email@exemplo.com>
+BASE_URL=http://localhost:3000
+
+3. Reinicie o servidor com npm start.
+4. Na Área do Cliente, clique em “Esqueci minha senha”, informe o e-mail e abra o link recebido.
+
+SEGURANÇA: o token é aleatório, fica salvo no MongoDB somente em formato hash, expira em 15 minutos e só pode ser usado uma vez. Depois da troca, as sessões antigas são encerradas. A resposta da solicitação não revela se o e-mail está cadastrado.
+
+Observação: para publicar o projeto, troque BASE_URL pelo endereço HTTPS real do site e use uma senha de aplicativo/credencial SMTP. Nunca compartilhe o arquivo .env.

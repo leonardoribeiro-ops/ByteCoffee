@@ -1,0 +1,41 @@
+BYTECOFFEE — ÁREA DO CLIENTE (VERSÃO MONGODB)
+
+RECURSOS
+- Cadastro e login com e-mail e senha.
+- Senhas armazenadas com hash scrypt.
+- Sessão com token e expiração de 7 dias.
+- Checkout exige login e associa cada pedido ao cliente autenticado.
+- Histórico de compras e acompanhamento de pedidos na conta do cliente.
+- Etapas: aguardando pagamento, pago, em separação, enviado, em rota e entregue.
+- Cadastro VIP vinculado à conta autenticada.
+- Cupom VIP10 validado no servidor com base no campo vip salvo no MongoDB.
+- Cupons BYTE5 e HARD30 calculados novamente no servidor.
+- Frete demonstrativo calculado por UF e quantidade de itens.
+- Avaliações reais permitidas somente para pedidos entregues e pertencentes à conta.
+
+INSTALAÇÃO
+1. Instale o Node.js e o MongoDB Community Server (ou configure o MongoDB Atlas).
+2. Inicie o serviço do MongoDB.
+3. Copie .env.example para .env, se ainda não existir.
+4. Abra o terminal nesta pasta e execute: npm install
+5. Execute: npm start
+6. Acesse: http://localhost:3000
+
+FLUXO DE COMPRA E ENTREGA
+1. Crie uma conta ou entre com e-mail e senha.
+2. Adicione produtos ao carrinho e finalize a compra.
+3. Informe o endereço; o frete é calculado de forma demonstrativa.
+4. Na Área do Cliente, clique em “Confirmar pagamento (simulação)”.
+5. O servidor avança automaticamente, a cada 1 minuto, por pagamento confirmado, em separação, enviado e em rota.
+6. A área do cliente atualiza o andamento automaticamente, sem precisar recarregar a página.
+7. Quando estiver em rota, clique em “Confirmar que recebi a entrega”.
+8. O pedido passa para entregue e fica disponível no formulário de avaliações.
+
+GRUPO VIP
+Entre primeiro na Área do Cliente. Depois, na seção Grupo VIP, solicite a participação usando a conta conectada. Nome e e-mail são preenchidos automaticamente. Após a confirmação, o status VIP fica salvo no MongoDB e o cupom VIP10 é liberado para essa conta. O servidor verifica novamente o status VIP durante o fechamento do pedido; alterar somente o navegador não libera o desconto.
+
+AVALIAÇÕES
+As avaliações de exemplo são fictícias e aparecem identificadas como “Exemplo demonstrativo”. Elas não são gravadas como compras verificadas e não entram na média. Uma avaliação real exige login, pedido entregue pertencente à conta e ainda não avaliado.
+
+IMPORTANTE
+Este é um projeto acadêmico. Os pagamentos, o frete e os prazos são simulações; não há cobrança ou cotação real de transportadora. Para uso em produção seriam necessárias medidas adicionais de segurança e integração com serviços reais.
