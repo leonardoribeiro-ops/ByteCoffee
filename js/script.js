@@ -1229,7 +1229,7 @@ formCheckout.addEventListener("submit", async function(evento) {
       <p>Total: <strong>${moeda(pedido.total)}</strong></p>
       <p>Pagamento: ${escaparHTML(pedido.pagamento)} • Status: <strong>Aguardando confirmação</strong></p>
       <div class="detalhes-pagamento pagamento-confirmado-na-tela">${detalhesPagamentoConfirmados}</div>
-      <p class="aviso-seguranca">Protótipo acadêmico: nenhum valor será cobrado. Ao confirmar abaixo, o pagamento será marcado como simulado e o pedido avançará automaticamente a cada 1 minuto até ficar em rota.</p>
+      <p class="aviso-seguranca">Protótipo acadêmico: nenhum valor será cobrado. Ao confirmar abaixo, o pagamento será marcado como simulado e o pedido avançará automaticamente até chegar à etapa de entrega.</p>
       <p>Depois que o pedido estiver em rota, confirme o recebimento na Área do Cliente para liberar a avaliação.</p>
       <button type="button" class="botao primario largura" id="confirmarPagamentoSimulado">Confirmar pagamento (simulação)</button>
       <button type="button" class="botao botao-secundario largura" id="irAcompanharPedido">Acompanhar pedido</button>
@@ -1711,115 +1711,16 @@ document.getElementById("formLoginCliente")?.addEventListener("submit", e => {
 document.getElementById("formCadastroCliente")?.addEventListener("submit", e => {
   e.preventDefault(); enviarAutenticacao(e.currentTarget, "/api/clientes/cadastro");
 });
-// Recuperação e redefinição de senha.
+
+// RECUPERAÇÃO E REDEFINIÇÃO DE SENHA
+
 const formRecuperarSenha = document.getElementById("formRecuperarSenha");
 const formRedefinirSenha = document.getElementById("formRedefinirSenha");
 const formLoginRecuperacao = document.getElementById("formLoginCliente");
 const botaoAbrirRecuperacao = document.getElementById("abrirRecuperacaoSenha");
-function mostrarFormularioRecuperacao(tipo) {
-  if (formLoginRecuperacao) formLoginRecuperacao.hidden = tipo !== "login";
-  if (formRecuperarSenha) formRecuperarSenha.hidden = tipo !== "recuperar";
-  if (formRedefinirSenha) formRedefinirSenha.hidden = tipo !== "redefinir";
-  const cadastro = document.getElementById("formCadastroCliente");
-  if (cadastro) cadastro.closest(".cliente-form-coluna").hidden = tipo === "redefinir";
-}
-botaoAbrirRecuperacao?.addEventListener("click", () => {
-  mostrarFormularioRecuperacao("recuperar");
-  const emailLogin = formLoginRecuperacao?.elements.email?.value || "";
-  if (emailLogin && formRecuperarSenha?.elements.email) formRecuperarSenha.elements.email.value = emailLogin;
-  mostrarStatusConta("");
-});
-document.getElementById("voltarLoginRecuperacao")?.addEventListener("click", () => {
-  mostrarFormularioRecuperacao("login"); mostrarStatusConta("");
-});
-formRecuperarSenha?.addEventListener("submit", async e => {
-  e.preventDefault();
-  const botao = e.currentTarget.querySelector('button[type="submit"]');
-  botao.disabled = true; botao.textContent = "Enviando...";
-  try {
-    const email = new FormData(e.currentTarget).get("email");
-    const resposta = await fetch("/api/clientes/solicitar-recuperacao", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ email }) });
-    const dados = await resposta.json();
-    if (!resposta.ok) throw new Error(dados.erro || "Não foi possível solicitar a recuperação.");
-    e.currentTarget.reset(); mostrarStatusConta(dados.mensagem || "Confira seu e-mail.");
-    mostrarFormularioRecuperacao("login");
-  } catch (erro) { mostrarStatusConta(erro.message, true); }
-  finally { botao.disabled = false; botao.textContent = "Enviar link de recuperação"; }
-});
+
 const parametrosRecuperacao = new URLSearchParams(window.location.search);
 const tokenRecuperacao = parametrosRecuperacao.get("redefinirSenha");
-if (tokenRecuperacao) {
-  mostrarFormularioRecuperacao("redefinir");
-  document.getElementById("area-cliente")?.scrollIntoView({ behavior:"smooth" });
-}
-formRedefinirSenha?.addEventListener("submit", async e => {
-  e.preventDefault();
-  const dadosForm = new FormData(e.currentTarget);
-  const senha = String(dadosForm.get("senha") || "");
-  const confirmar = String(dadosForm.get("confirmarSenha") || "");
-  if (senha !== confirmar) return mostrarStatusConta("As senhas não são iguais.", true);
-  const botao = e.currentTarget.querySelector('button[type="submit"]');
-  botao.disabled = true; botao.textContent = "Salvando...";
-  try {
-    const resposta = await fetch("/api/clientes/redefinir-senha", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ token:tokenRecuperacao, senha }) });
-    const dados = await resposta.json();
-    if (!resposta.ok) throw new Error(dados.erro || "Não foi possível alterar a senha.");
-    e.currentTarget.reset();
-    window.history.replaceState({}, document.title, window.location.pathname + "#area-cliente");
-    mostrarFormularioRecuperacao("login");
-    mostrarStatusConta(dados.mensagem || "Senha alterada com sucesso!");
-  } catch (erro) { mostrarStatusConta(erro.message, true); }
-  finally { botao.disabled = false; botao.textContent = "Salvar nova senha"; }
-});
-
-document.getElementById("sairContaCliente")?.addEventListener("click", async () => {
-  try { await fetch("/api/clientes/sair", {method:"POST",headers:cabecalhoAutenticado()}); } catch {}
-  localStorage.removeItem(chaveTokenCliente);
-  clienteAtual = null;
-  assinaturaPedidosCliente = "";
-  atualizarTelaConta(null);
-  pedidosClienteAtuais = [];
-  const atalho = document.getElementById("atalhoEtapaCliente"); if (atalho) atalho.hidden = true;
-  mostrarStatusConta("Você saiu da sua conta.");
-});
-document.getElementById("atualizarPedidosCliente")?.addEventListener("click", carregarPedidosCliente);
-carregarContaCliente({ redirecionar: window.location.hash === "#area-cliente" });
-// Ao abrir a Área do cliente pelo menu, leva a pessoa direto à ação pendente.
-document.querySelectorAll('a[href="#area-cliente"]').forEach(link => {
-  link.addEventListener("click", async evento => {
-    if (!clienteAtual || !localStorage.getItem(chaveTokenCliente)) return;
-    evento.preventDefault();
-    await carregarPedidosCliente();
-    direcionarClienteParaEtapa(pedidosClienteAtuais);
-  });
-});
-
-// O servidor avança as etapas do pedido; atualizamos a área do cliente sem
-// exigir que a pessoa recarregue a página ou clique em "Atualizar pedidos".
-setInterval(() => {
-  if (clienteAtual && !document.hidden) carregarPedidosCliente(true);
-}, 15000);
-// Recuperação e redefinição de senha.
-const formRecuperarSenha = document.getElementById("formRecuperarSenha");
-const formRedefinirSenha = document.getElementById("formRedefinirSenha");
-const formLoginRecuperacao = document.getElementById("formLoginCliente");
-const botaoAbrirRecuperacao = document.getElementById("abrirRecuperacaoSenha");
-
-async function lerRespostaRecuperacao(resposta) {
-  let dados = {};
-
-  try {
-    dados = await resposta.json();
-  } catch (erro) {
-    dados = {};
-  }
-
-  if (!resposta.ok) {
-    throw new Error(dados.erro || dados.mensagem || "Não foi possível concluir a solicitação.");
-  }
-
-  return dados;
-}
 
 function mostrarFormularioRecuperacao(tipo) {
   if (formLoginRecuperacao) {
@@ -1842,6 +1743,25 @@ function mostrarFormularioRecuperacao(tipo) {
   }
 }
 
+async function lerRespostaRecuperacao(resposta) {
+  let dados = {};
+
+  try {
+    dados = await resposta.json();
+  } catch (erro) {
+    dados = {};
+  }
+
+  if (!resposta.ok) {
+    throw new Error(
+      dados.erro || dados.mensagem || "Não foi possível concluir a solicitação."
+    );
+  }
+
+  return dados;
+}
+
+// Abre a recuperação de senha.
 botaoAbrirRecuperacao?.addEventListener("click", function() {
   mostrarFormularioRecuperacao("recuperar");
 
@@ -1855,6 +1775,7 @@ botaoAbrirRecuperacao?.addEventListener("click", function() {
   mostrarStatusConta("");
 });
 
+// Volta para o login.
 document.getElementById("voltarLoginRecuperacao")?.addEventListener("click", function() {
   mostrarFormularioRecuperacao("login");
   mostrarStatusConta("");
@@ -1904,10 +1825,7 @@ formRecuperarSenha?.addEventListener("submit", async function(evento) {
   }
 });
 
-// Verifica se a página foi aberta pelo link enviado ao e-mail.
-const parametrosRecuperacao = new URLSearchParams(window.location.search);
-const tokenRecuperacao = parametrosRecuperacao.get("redefinirSenha");
-
+// Abre a página de redefinição quando recebe o link.
 if (tokenRecuperacao) {
   mostrarFormularioRecuperacao("redefinir");
 
