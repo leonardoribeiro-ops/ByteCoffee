@@ -2074,3 +2074,29 @@ input:focus-visible {
 #atalhoEtapaCliente { margin: 18px 0 8px; }
 #atalhoEtapaCliente .botao { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; }
 .pedido-cliente-card:focus { outline: 2px solid #00c8ff; outline-offset: 4px; }
+
+
+/* Conta no cabeçalho e painel administrativo */
+.botao-conta-topo { border:1px solid rgba(0,200,255,.55); background:rgba(0,200,255,.08); color:var(--texto,#f1f5f9); border-radius:10px; padding:10px 13px; cursor:pointer; font:inherit; white-space:nowrap; }
+.botao-conta-topo:hover { background:rgba(0,200,255,.18); }
+#area-cliente[hidden], #area-admin[hidden] { display:none !important; }
+.painel-admin { border:1px solid rgba(0,200,255,.28); border-radius:16px; }
+.admin-topo { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0; }
+.lista-estoque-admin { display:grid; gap:12px; }
+.linha-estoque-admin { display:grid; grid-template-columns:minmax(180px,1fr) minmax(120px,180px) auto; align-items:center; gap:14px; padding:14px; border:1px solid rgba(154,171,192,.2); border-radius:12px; background:rgba(15,23,42,.45); }
+.linha-estoque-admin small { display:block; margin-top:5px; color:var(--suave,#9aabc0); }
+.linha-estoque-admin label { display:grid; gap:5px; font-size:13px; }
+.linha-estoque-admin input { min-width:0; width:100%; padding:10px; border-radius:8px; }
+@media(max-width:700px) { .botao-conta-topo span { display:none; } .linha-estoque-admin { grid-template-columns:1fr 1fr; } .linha-estoque-admin > div { grid-column:1/-1; } .linha-estoque-admin button { min-height:40px; } }
+
+
+/* Ações do cabeçalho: cliente, administrador e carrinho */
+.acoes-topo { display:flex; align-items:center; justify-content:center; gap:10px; flex-shrink:0; }
+.acoes-topo .botao-conta-topo, .acoes-topo .botao-carrinho { min-height:42px; }
+.botao-admin-topo { border-color:rgba(0,230,176,.55); background:rgba(0,230,176,.08); }
+.botao-admin-topo:hover { background:rgba(0,230,176,.16); }
+.link-recuperar-senha { margin-top:10px; border:0; background:transparent; color:var(--destaque,#00c8ff); cursor:pointer; font:inherit; text-decoration:underline; }
+.painel-recuperacao-senha { max-width:620px; margin:24px auto; padding:22px; border:1px solid rgba(0,200,255,.3); border-radius:14px; background:rgba(16,24,39,.75); }
+.recuperacao-topo { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
+@media(max-width:900px) { .acoes-topo { flex-wrap:wrap; } }
+@media(max-width:700px) { .acoes-topo { gap:6px; } .acoes-topo .botao-conta-topo span { display:none; } .acoes-topo .botao-carrinho { padding:9px 10px; } }

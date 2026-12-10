@@ -4,6 +4,7 @@ const cors = require('cors');
 const crypto = require('crypto');
 const { promisify } = require('util');
 const { MongoClient } = require('mongodb');
+const nodemailer = require('nodemailer');
 const seed = require('./seed.json');
 
 const app = express();
@@ -14,7 +15,7 @@ const scryptAsync = promisify(crypto.scrypt);
 const PORT = Number(process.env.PORT || 3000);
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017';
 const DB_NAME = process.env.MONGO_DB || 'bytecoffee';
-let db, clientes, sessoes, produtos, categorias, pedidos, avaliacoes;
+let db, clientes, sessoes, produtos, categorias, pedidos, avaliacoes, tokensRecuperacao;
 
 function obterToken(req) {
   const h = req.headers.authorization || '';
@@ -40,6 +41,29 @@ async function clienteAutenticado(req) {
   if (!sessao) return null;
   const c = await clientes.findOne({ _id: sessao.cliente_id }, { projection: { senha_hash: 0 } });
   return c || null;
+}
+function criarTokenAdmin() {
+  const payload = Buffer.from(JSON.stringify({ admin: true, exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
+  const segredo = process.env.ADMIN_TOKEN_SECRET || process.env.ADMIN_PASSWORD || '';
+  const assinatura = crypto.createHmac('sha256', segredo).update(payload).digest('hex');
+  return `${payload}.${assinatura}`;
+}
+function adminAutenticado(req) {
+  const token = obterToken(req);
+  const [payload, assinatura] = token.split('.');
+  const segredo = process.env.ADMIN_TOKEN_SECRET || process.env.ADMIN_PASSWORD || '';
+  if (!payload || !assinatura || !segredo) return false;
+  const esperada = crypto.createHmac('sha256', segredo).update(payload).digest('hex');
+  const a = Buffer.from(assinatura), b = Buffer.from(esperada);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  try { const dados = JSON.parse(Buffer.from(payload, 'base64url').toString()); return dados.admin === true && dados.exp > Date.now(); }
+  catch { return false; }
+}
+async function enviarEmail(destinatario, assunto, html) {
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
+  if (!SMTP_HOST || !SMTP_PORT || !SMTP_USER || !SMTP_PASS) throw new Error('SMTP não configurado.');
+  const transporter = nodemailer.createTransport({ host: SMTP_HOST, port: Number(SMTP_PORT), secure: Number(SMTP_PORT) === 465, auth: { user: SMTP_USER, pass: SMTP_PASS } });
+  await transporter.sendMail({ from: SMTP_FROM || SMTP_USER, to: destinatario, subject: assunto, html });
 }
 async function criarSessao(clienteId) {
   const token = crypto.randomBytes(32).toString('hex');
@@ -77,7 +101,9 @@ async function prepararBanco() {
     produtos.createIndex({ ativo: 1, categoria_id: 1 }),
     pedidos.createIndex({ codigo: 1 }, { unique: true }),
     pedidos.createIndex({ cliente_id: 1, criado_em: -1 }),
-    avaliacoes.createIndex({ pedido_codigo: 1 }, { unique: true })
+    avaliacoes.createIndex({ pedido_codigo: 1 }, { unique: true }),
+    tokensRecuperacao.createIndex({ expira_em: 1 }, { expireAfterSeconds: 0 }),
+    tokensRecuperacao.createIndex({ token_hash: 1 }, { unique: true })
   ]);
   // Garante que todas as categorias e produtos-base existam, mesmo se uma
   // execução anterior tiver sido interrompida durante a carga inicial.
@@ -121,6 +147,36 @@ app.post('/api/clientes/login', async (req, res) => {
     res.json({ token, cliente: clientePublico(c) });
   } catch (e) { console.error('Login:', e); res.status(500).json({ erro: 'Não foi possível entrar na conta.' }); }
 });
+// Recuperação de senha: token aleatório, armazenado somente como hash e válido por 30 minutos.
+app.post('/api/clientes/recuperar-senha', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ erro: 'Informe um e-mail válido.' });
+  try {
+    const conta = await clientes.findOne({ email });
+    // Resposta igual para e-mails cadastrados e não cadastrados, para não revelar contas existentes.
+    if (conta) {
+      const token = crypto.randomBytes(32).toString('hex');
+      await tokensRecuperacao.deleteMany({ cliente_id: conta._id });
+      await tokensRecuperacao.insertOne({ cliente_id: conta._id, token_hash: hashToken(token), criado_em: new Date(), expira_em: new Date(Date.now() + 30 * 60 * 1000) });
+      const baseUrl = String(process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
+      const link = `${baseUrl}/?redefinir=${encodeURIComponent(token)}#area-cliente`;
+      await enviarEmail(email, 'Redefinição de senha - ByteCoffee', `<div style="font-family:Arial,sans-serif"><h2>Redefinir senha</h2><p>Recebemos uma solicitação para alterar a senha da sua conta ByteCoffee.</p><p><a href="${link}">Criar nova senha</a></p><p>Este link expira em 30 minutos. Se você não solicitou, ignore este e-mail.</p></div>`);
+    }
+    res.json({ mensagem: 'Se o e-mail estiver cadastrado, enviaremos um link de recuperação.' });
+  } catch (e) { console.error('E-mail de recuperação:', e.message); res.status(503).json({ erro: 'Não foi possível enviar o e-mail. Confira as configurações SMTP do servidor.' }); }
+});
+app.post('/api/clientes/redefinir-senha', async (req, res) => {
+  const token = String(req.body?.token || '');
+  const senha = String(req.body?.senha || '');
+  if (senha.length < 8) return res.status(400).json({ erro: 'A nova senha precisa ter pelo menos 8 caracteres.' });
+  const registro = await tokensRecuperacao.findOne({ token_hash: hashToken(token), expira_em: { $gt: new Date() } });
+  if (!registro) return res.status(400).json({ erro: 'Link inválido ou expirado. Solicite outro e-mail de recuperação.' });
+  await clientes.updateOne({ _id: registro.cliente_id }, { $set: { senha_hash: await gerarHashSenha(senha), senha_atualizada_em: new Date() } });
+  await tokensRecuperacao.deleteMany({ cliente_id: registro.cliente_id });
+  await sessoes.deleteMany({ cliente_id: registro.cliente_id });
+  res.json({ mensagem: 'Senha alterada com sucesso. Entre novamente na sua conta.' });
+});
+
 app.get('/api/clientes/me', async (req, res) => {
   const c = await clienteAutenticado(req);
   if (!c) return res.status(401).json({ erro: 'Faça login novamente.' });
@@ -193,6 +249,30 @@ app.post('/api/frete', async (req, res) => {
     if (!Number.isFinite(subtotal) || subtotal < 0 || !Number.isSafeInteger(quantidade) || quantidade < 1) return res.status(400).json({ erro: 'Dados da compra inválidos para calcular o frete.' });
     res.json(calcularFreteSimulado(uf, quantidade, subtotal));
   } catch (e) { res.status(400).json({ erro: e.message }); }
+});
+
+// Administração protegida por credenciais definidas somente nas variáveis de ambiente.
+app.post('/api/admin/login', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const senha = String(req.body?.senha || '');
+  const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const adminSenha = String(process.env.ADMIN_PASSWORD || '');
+  if (!adminEmail || !adminSenha) return res.status(503).json({ erro: 'Configure ADMIN_EMAIL e ADMIN_PASSWORD no ambiente do servidor.' });
+  if (email !== adminEmail || senha !== adminSenha) return res.status(401).json({ erro: 'E-mail ou senha administrativa incorretos.' });
+  res.json({ token: criarTokenAdmin(), mensagem: 'Acesso administrativo autorizado.' });
+});
+app.get('/api/admin/produtos', async (req, res) => {
+  if (!adminAutenticado(req)) return res.status(401).json({ erro: 'Acesso administrativo necessário.' });
+  const lista = await produtos.find({ ativo: true }).sort({ id: 1 }).toArray();
+  res.json(lista.map(p => ({ id: p.id, nome: p.nome, estoque: Number(p.estoque) || 0, ativo: p.ativo })));
+});
+app.patch('/api/admin/produtos/:id/estoque', async (req, res) => {
+  if (!adminAutenticado(req)) return res.status(401).json({ erro: 'Acesso administrativo necessário.' });
+  const id = Number(req.params.id), estoque = Number(req.body?.estoque);
+  if (!Number.isSafeInteger(id) || !Number.isSafeInteger(estoque) || estoque < 0 || estoque > 100000) return res.status(400).json({ erro: 'Informe uma quantidade inteira entre 0 e 100.000.' });
+  const resultado = await produtos.updateOne({ id, ativo: true }, { $set: { estoque, atualizado_em: new Date() } });
+  if (!resultado.matchedCount) return res.status(404).json({ erro: 'Produto não encontrado.' });
+  res.json({ mensagem: 'Estoque atualizado com sucesso.', id, estoque });
 });
 
 app.get('/api/produtos', async (req, res) => {
@@ -323,7 +403,7 @@ async function iniciar() {
   const client = new MongoClient(MONGO_URI);
   await client.connect();
   db = client.db(DB_NAME);
-  clientes = db.collection('clientes'); sessoes = db.collection('sessoes'); produtos = db.collection('produtos'); categorias = db.collection('categorias'); pedidos = db.collection('pedidos'); avaliacoes = db.collection('avaliacoes');
+  clientes = db.collection('clientes'); sessoes = db.collection('sessoes'); produtos = db.collection('produtos'); categorias = db.collection('categorias'); pedidos = db.collection('pedidos'); avaliacoes = db.collection('avaliacoes'); tokensRecuperacao = db.collection('tokens_recuperacao');
   await prepararBanco();
   // Recupera o fluxo automático mesmo se o servidor reiniciar.
   await processarEtapasAutomaticas();

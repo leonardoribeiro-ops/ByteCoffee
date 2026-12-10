@@ -1738,3 +1738,72 @@ document.querySelectorAll('a[href="#area-cliente"]').forEach(link => {
 setInterval(() => {
   if (clienteAtual && !document.hidden) carregarPedidosCliente(true);
 }, 15000);
+
+
+// Abre a conta pelo ícone do cabeçalho.
+document.querySelectorAll('a[href="#area-cliente"]').forEach(link => link.addEventListener('click', () => { const area=document.getElementById('area-cliente'); if(area) area.hidden=false; }));
+document.getElementById('abrirAreaCliente')?.addEventListener('click', () => {
+  const area = document.getElementById('area-cliente');
+  if (area) { area.hidden = false; area.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+});
+// Recuperação de senha por link enviado ao e-mail cadastrado.
+const painelRecuperacao = document.getElementById('painelRecuperacaoSenha');
+const formPedirRecuperacao = document.getElementById('formRecuperarSenha');
+const formSalvarSenha = document.getElementById('formRedefinirSenha');
+document.getElementById('abrirRecuperacaoSenha')?.addEventListener('click', () => {
+  painelRecuperacao.hidden = false; formPedirRecuperacao.hidden = false; formSalvarSenha.hidden = true;
+  painelRecuperacao.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+document.getElementById('fecharRecuperacaoSenha')?.addEventListener('click', () => { painelRecuperacao.hidden = true; });
+formPedirRecuperacao?.addEventListener('submit', async e => {
+  e.preventDefault(); const botao = formPedirRecuperacao.querySelector('button[type="submit"]'); botao.disabled = true;
+  try {
+    const email = new FormData(formPedirRecuperacao).get('email');
+    const r = await fetch('/api/clientes/recuperar-senha', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({email}) });
+    const d = await r.json(); if (!r.ok) throw new Error(d.erro || 'Não foi possível solicitar a recuperação.');
+    mostrarStatusConta(d.mensagem || 'Confira sua caixa de entrada.');
+  } catch (err) { mostrarStatusConta(err.message, true); } finally { botao.disabled = false; }
+});
+formSalvarSenha?.addEventListener('submit', async e => {
+  e.preventDefault(); const dados = new FormData(formSalvarSenha); const senha = String(dados.get('senha') || '');
+  if (senha !== String(dados.get('confirmarSenha') || '')) return mostrarStatusConta('As senhas não coincidem.', true);
+  const botao = formSalvarSenha.querySelector('button[type="submit"]'); botao.disabled = true;
+  try {
+    const r = await fetch('/api/clientes/redefinir-senha', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token:document.getElementById('tokenRedefinicao').value, senha}) });
+    const d = await r.json(); if (!r.ok) throw new Error(d.erro || 'Não foi possível alterar a senha.');
+    history.replaceState(null, '', location.pathname + '#area-cliente'); formSalvarSenha.hidden = true; mostrarStatusConta(d.mensagem); 
+  } catch (err) { mostrarStatusConta(err.message, true); } finally { botao.disabled = false; }
+});
+const parametrosUrl = new URLSearchParams(location.search); const tokenRedefinicao = parametrosUrl.get('redefinir');
+if (tokenRedefinicao && formSalvarSenha) {
+  const area = document.getElementById('area-cliente'); if (area) area.hidden = false;
+  painelRecuperacao.hidden = false; formPedirRecuperacao.hidden = true; formSalvarSenha.hidden = false;
+  document.getElementById('tokenRedefinicao').value = tokenRedefinicao;
+  setTimeout(() => painelRecuperacao.scrollIntoView({behavior:'smooth', block:'center'}), 300);
+}
+
+// Administração: token temporário assinado pelo servidor; nunca usa credenciais no JavaScript.
+const chaveTokenAdmin = 'bytecoffee_admin_token';
+const formAdmin = document.getElementById('formLoginAdmin');
+const painelEstoque = document.getElementById('painelEstoqueAdmin');
+const statusAdmin = document.getElementById('statusAdmin');
+function cabecalhoAdmin() { return {'Content-Type':'application/json', Authorization:'Bearer ' + localStorage.getItem(chaveTokenAdmin)}; }
+async function carregarEstoqueAdmin() {
+  const area = document.getElementById('listaEstoqueAdmin');
+  try {
+    const r = await fetch('/api/admin/produtos', {headers:cabecalhoAdmin()}); const lista = await r.json(); if (!r.ok) throw new Error(lista.erro || 'Não foi possível carregar o estoque.');
+    area.innerHTML = lista.map(p => `<form class="linha-estoque-admin" data-id="${p.id}"><div><strong>${escaparHTML(p.nome)}</strong><small>Estoque atual: ${p.estoque}</small></div><label>Nova quantidade<input type="number" name="estoque" min="0" max="100000" step="1" value="${p.estoque}" required></label><button class="botao primario" type="submit">Salvar</button></form>`).join('');
+    area.querySelectorAll('form').forEach(f => f.addEventListener('submit', async ev => {
+      ev.preventDefault(); const b=f.querySelector('button'); b.disabled=true;
+      try { const estoque=Number(new FormData(f).get('estoque')); const rr=await fetch(`/api/admin/produtos/${f.dataset.id}/estoque`,{method:'PATCH',headers:cabecalhoAdmin(),body:JSON.stringify({estoque})}); const dd=await rr.json(); if(!rr.ok)throw new Error(dd.erro||'Falha ao atualizar.'); statusAdmin.textContent=dd.mensagem; await carregarEstoqueAdmin(); }
+      catch(err){statusAdmin.textContent=err.message;} finally{b.disabled=false;}
+    }));
+  } catch(err) { statusAdmin.textContent=err.message; }
+}
+formAdmin?.addEventListener('submit', async e => {
+  e.preventDefault(); const b=formAdmin.querySelector('button'); b.disabled=true;
+  try { const dados=Object.fromEntries(new FormData(formAdmin).entries()); const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)}); const d=await r.json(); if(!r.ok)throw new Error(d.erro||'Falha no acesso.'); localStorage.setItem(chaveTokenAdmin,d.token); formAdmin.hidden=true; painelEstoque.hidden=false; statusAdmin.textContent=d.mensagem; await carregarEstoqueAdmin(); }
+  catch(err){statusAdmin.textContent=err.message;} finally{b.disabled=false;}
+});
+document.getElementById('sairAdmin')?.addEventListener('click',()=>{localStorage.removeItem(chaveTokenAdmin);formAdmin.hidden=false;formAdmin.reset();painelEstoque.hidden=true;statusAdmin.textContent='Sessão administrativa encerrada.';});
+document.getElementById('abrirAreaAdminRodape')?.addEventListener('click',()=>{const a=document.getElementById('area-admin');a.hidden=false;a.scrollIntoView({behavior:'smooth'});});

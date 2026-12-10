@@ -24,13 +24,14 @@
       <a href="#avaliacoes">Avaliações</a>
       <a href="#montar-pc">Montar PC</a>
       <a href="#sobre">Sobre</a>
-      <a href="#area-cliente">Área do cliente</a>
       <a href="#acompanhar">Acompanhar pedido</a>
     </nav>
 
-    <button class="botao-carrinho" id="abrirCarrinho" type="button">
-      Carrinho <span id="quantidadeCarrinho">0</span>
-    </button>
+    <div class="acoes-topo">
+      <button class="botao-conta-topo" id="abrirAreaCliente" type="button" aria-label="Abrir área do cliente" title="Área do cliente">♙ <span>Cliente</span></button>
+      <button class="botao-conta-topo botao-admin-topo" id="abrirAreaAdminRodape" type="button" aria-label="Abrir área administrativa" title="Área administrativa">⚙ <span>Admin</span></button>
+      <button class="botao-carrinho" id="abrirCarrinho" type="button">Carrinho <span id="quantidadeCarrinho">0</span></button>
+    </div>
   </header>
 
   <main>
@@ -278,7 +279,7 @@
     </section>
 
     <!-- Área do cliente -->
-    <section class="secao area-cliente" id="area-cliente">
+    <section class="secao area-cliente" id="area-cliente" hidden>
       <div class="cabecalho-secao">
         <div>
           <span class="etiqueta">CONTA BYTECOFFEE</span>
@@ -296,6 +297,7 @@
             <label>Senha<input type="password" name="senha" required autocomplete="current-password"></label>
             <button class="botao primario" type="submit">Entrar na minha conta</button>
           </form>
+          <button class="link-recuperar-senha" id="abrirRecuperacaoSenha" type="button">Esqueci minha senha</button>
         </div>
 
         <div class="cliente-form-coluna">
@@ -308,6 +310,21 @@
             <button class="botao primario" type="submit">Criar minha conta</button>
           </form>
         </div>
+      </div>
+
+      <div id="painelRecuperacaoSenha" class="painel-recuperacao-senha" hidden>
+        <div class="recuperacao-topo"><h3>Recuperar acesso</h3><button id="fecharRecuperacaoSenha" class="botao botao-secundario" type="button">Fechar</button></div>
+        <form id="formRecuperarSenha" class="form-cliente">
+          <p>Informe o e-mail cadastrado. Enviaremos um link para criar uma nova senha.</p>
+          <label>Seu e-mail<input type="email" name="email" required autocomplete="email"></label>
+          <button class="botao primario" type="submit">Enviar link de recuperação</button>
+        </form>
+        <form id="formRedefinirSenha" class="form-cliente" hidden>
+          <input type="hidden" id="tokenRedefinicao" name="token">
+          <label>Nova senha<input type="password" name="senha" required minlength="8" autocomplete="new-password"></label>
+          <label>Confirmar nova senha<input type="password" name="confirmarSenha" required minlength="8" autocomplete="new-password"></label>
+          <button class="botao primario" type="submit">Salvar nova senha</button>
+        </form>
       </div>
 
       <div id="clienteConectado" class="cliente-logado" hidden>
@@ -332,6 +349,23 @@
       </div>
 
       <p id="statusContaCliente" class="status-conta-cliente" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Área administrativa: aparece somente após autenticação do administrador -->
+    <section class="secao painel-admin" id="area-admin" hidden>
+      <span class="etiqueta">ACESSO RESTRITO</span>
+      <h2>Administração ByteCoffee</h2>
+      <p>Consulte os produtos e reponha o estoque dos itens esgotados.</p>
+      <form id="formLoginAdmin" class="form-cliente admin-login">
+        <label>E-mail administrativo<input type="email" name="email" required autocomplete="username"></label>
+        <label>Senha administrativa<input type="password" name="senha" required autocomplete="current-password"></label>
+        <button class="botao primario" type="submit">Entrar na administração</button>
+      </form>
+      <div id="painelEstoqueAdmin" hidden>
+        <div class="admin-topo"><h3>Gerenciar estoque</h3><button class="botao botao-secundario" id="sairAdmin" type="button">Sair</button></div>
+        <div id="listaEstoqueAdmin" class="lista-estoque-admin"></div>
+      </div>
+      <p id="statusAdmin" class="status-conta-cliente" role="status" aria-live="polite"></p>
     </section>
 
     <!-- Acompanhar pedido -->
