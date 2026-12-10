@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ByteCoffee: loja virtual de produtos de informática, ofertas, cupons e avaliações.">
+  <title>ByteCoffee | Tecnologia inteligente</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Menu principal -->
+  <header class="topo">
+    <a class="logo" href="#inicio">
+      <span>BYTE</span>COFFEE<span class="ponto">.</span>
+    </a>
+
+    <nav>
+      <a href="#inicio">Início</a>
+      <a href="#produtos">Produtos</a>
+      <a href="#black-friday">Black Friday</a>
+      <a href="#cupons">Cupons</a>
+      <a href="#vip">Grupo VIP</a>
+      <a href="#avaliacoes">Avaliações</a>
+      <a href="#montar-pc">Montar PC</a>
+      <a href="#sobre">Sobre</a>
+      <a href="#area-cliente">Área do cliente</a>
+      <a href="#acompanhar">Acompanhar pedido</a>
+    </nav>
+
+    <button class="botao-carrinho" id="abrirCarrinho" type="button">
+      Carrinho <span id="quantidadeCarrinho">0</span>
+    </button>
+  </header>
+
+  <main>
+
+    <!-- Apresentação -->
+    <section class="hero" id="inicio">
+      <div>
+        <span class="etiqueta">TECNOLOGIA PARA O SEU DIA A DIA</span>
+
+        <h1>Monte seu próximo<br>
+          <span>nível de tecnologia.</span>
+        </h1>
+
+        <p>
+          Peças, periféricos e acessórios de informática
+          com ajuda inteligente para escolher melhor.
+        </p>
+
+        <a class="botao primario" href="#produtos">
+          Explorar produtos
+        </a>
+      </div>
+
+      <div class="hero-card">
+        <div class="orb">
+          <img src="https://i.ibb.co/6Jb1WpGY/download.png" alt="Logo ByteCoffee">
+        </div>
+
+        <p>ByteCoffee <b>AI</b></p>
+        <small>Encontre a tecnologia certa para você.</small>
+      </div>
+    </section>
+
+    <!-- Informações da loja -->
+    <section class="faixa">
+      <span>✓ Produtos selecionados</span>
+      <span>✓ Atendimento inteligente</span>
+      <span>✓ Compra simples e rápida</span>
+    </section>
+
+    <!-- Produtos -->
+    <section class="secao" id="produtos">
+      <div class="cabecalho-secao">
+        <div>
+          <span class="etiqueta">NOSSA VITRINE</span>
+          <h2>Produtos em destaque</h2>
+        </div>
+
+        <input id="busca" type="search"
+          placeholder="Buscar produto..."
+          aria-label="Buscar produto">
+      </div>
+
+      <div class="categorias" id="categorias">
+        <button class="categoria ativa" data-categoria="Todos">Todos</button>
+        <button class="categoria" data-categoria="Processadores">Processadores</button>
+        <button class="categoria" data-categoria="Placas de vídeo">Placas de vídeo</button>
+        <button class="categoria" data-categoria="Memórias">Memórias e armazenamento</button>
+        <button class="categoria" data-categoria="Placas-mãe">Placas-mãe</button>
+        <button class="categoria" data-categoria="Fontes">Fontes</button>
+        <button class="categoria" data-categoria="Gabinetes">Gabinetes</button>
+        <button class="categoria" data-categoria="Refrigeração">Coolers e refrigeração</button>
+        <button class="categoria" data-categoria="Monitores">Monitores</button>
+        <button class="categoria" data-categoria="Periféricos">Periféricos</button>
+        <button class="categoria" data-categoria="Acessórios">Acessórios</button>
+        <button class="categoria" data-categoria="Computadores">Computadores</button>
+      </div>
+
+      <div class="grade-produtos" id="listaProdutos"></div>
+      <nav class="paginacao-produtos" id="paginacaoProdutos" aria-label="Navegação de produtos"></nav>
+    </section>
+
+    <!-- Black Friday -->
+    <section class="secao campanha-black" id="black-friday">
+      <div class="campanha-topo">
+        <div>
+          <span class="etiqueta">OFERTAS ESPECIAIS BYTECOFFEE</span>
+          <h2>Black Friday <span>ByteCoffee</span></h2>
+          <p>Uma seleção demonstrativa de produtos com preços promocionais para você explorar.</p>
+        </div>
+        <span class="selo-black">BLACK<br>FRIDAY</span>
+      </div>
+
+      <div class="grade-produtos" id="listaBlackFriday"></div>
+      <p class="nota-demo">* Descontos e preços desta seção são ilustrativos para o protótipo acadêmico. Consulte as condições reais antes de comprar.</p>
+    </section>
+
+    <!-- Cupons -->
+    <section class="secao" id="cupons">
+      <div class="cabecalho-secao">
+        <div>
+          <span class="etiqueta">ECONOMIZE NA SUA COMPRA</span>
+          <h2>Cupons de desconto</h2>
+          <p>Copie um código e aplique no carrinho (demonstração).</p>
+        </div>
+      </div>
+
+      <div class="grade-cupons">
+        <article class="cupom-card">
+          <span class="cupom-tag">PRIMEIRA COMPRA</span>
+          <h3>5% OFF</h3>
+          <p>Desconto demonstrativo para conhecer a ByteCoffee.</p>
+          <div class="cupom-codigo">
+            <strong>BYTE5</strong>
+            <button type="button" onclick="copiarCupom('BYTE5')">Copiar código</button>
+          </div>
+        </article>
+
+        <article class="cupom-card">
+          <span class="cupom-tag">HARDWARE</span>
+          <h3>R$ 30 OFF</h3>
+          <p>Exemplo de cupom para compras a partir de R$ 500.</p>
+          <div class="cupom-codigo">
+            <strong>HARD30</strong>
+            <button type="button" onclick="copiarCupom('HARD30')">Copiar código</button>
+          </div>
+        </article>
+
+        <article class="cupom-card">
+          <span class="cupom-tag">COMUNIDADE VIP</span>
+          <h3>10% OFF</h3>
+          <p>Exclusivo para clientes com participação VIP confirmada na conta.</p>
+          <div class="cupom-codigo">
+            <strong>VIP10</strong>
+            <button type="button" onclick="copiarCupom('VIP10')">Copiar código</button>
+          </div>
+        </article>
+      </div>
+
+      <p class="nota-demo">O cupom VIP10 é validado no servidor e só funciona para contas com status VIP ativo.</p>
+    </section>
+
+    <!-- Grupo VIP -->
+    <section class="secao vip-section" id="vip">
+      <div class="vip-conteudo">
+        <span class="vip-selo">ACESSO VIP BYTECOFFEE</span>
+        <h2>Faça parte da comunidade <span>ByteCoffee</span></h2>
+        <p>Receba novidades, cupons e avisos de ofertas especiais de tecnologia. Entre para a lista VIP e acompanhe as próximas promoções.</p>
+
+        <form id="formVip" class="form-vip">
+          <input type="text" id="nomeVip" placeholder="Seu nome" required maxlength="80">
+          <input type="email" id="emailVip" placeholder="Seu e-mail" required>
+          <button class="botao primario" type="submit">Quero participar do VIP</button>
+        </form>
+
+        <small id="statusVip">Entre na sua conta para vincular a participação VIP ao seu cadastro.</small>
+      </div>
+
+      <div class="vip-beneficios">
+        <article><span>🎁</span><b>Descontos exclusivos</b><small>Cupons e condições especiais divulgados para a comunidade.</small></article>
+        <article><span>⚡</span><b>Ofertas relâmpago</b><small>Acompanhe promoções e oportunidades por tempo limitado.</small></article>
+        <article><span>🔒</span><b>Conteúdo selecionado</b><small>Novidades e ofertas de informática em um só lugar.</small></article>
+      </div>
+    </section>
+
+    <!-- Avaliações -->
+    <section class="secao secao-avaliacoes" id="avaliacoes">
+      <div class="cabecalho-secao cabecalho-avaliacoes">
+        <div>
+          <span class="etiqueta">OPINIÃO DA COMUNIDADE</span>
+          <h2>O que dizem quem já comprou</h2>
+          <p>Veja opiniões da comunidade, consulte a nota média e avalie sua compra depois da entrega.</p>
+        </div>
+
+        <div class="controles-avaliacoes">
+          <button type="button" id="voltarAvaliacoes" aria-label="Avaliações anteriores">‹</button>
+          <button type="button" id="avancarAvaliacoes" aria-label="Próximas avaliações">›</button>
+        </div>
+      </div>
+
+      <div class="avaliacoes-layout">
+        <aside class="resumo-avaliacoes">
+          <div class="nota-principal">
+            <strong id="mediaAvaliacoes">—</strong>
+            <div>
+              <div class="estrelas">★★★★★</div>
+              <span id="totalAvaliacoes">Ainda sem avaliações</span>
+            </div>
+          </div>
+          <span class="nota-de-cinco">de 5</span>
+          <div class="distribuicao-notas" id="distribuicaoNotas"></div>
+        </aside>
+
+        <div class="trilho-avaliacoes" id="listaAvaliacoes">
+          <p class="vazio">Ainda não há avaliações. Sua opinião pode ser a primeira!</p>
+        </div>
+      </div>
+
+      <form id="formAvaliacao" class="form-avaliacao">
+        <h3>Deixe sua avaliação</h3>
+
+        <div class="campos-avaliacao">
+          <select id="pedidoAvaliacao" required>
+            <option value="">Selecione um pedido entregue</option>
+          </select>
+
+          <select id="notaAvaliacao" required>
+            <option value="">Sua nota</option>
+            <option value="5">★★★★★ — Excelente</option>
+            <option value="4">★★★★ — Muito bom</option>
+            <option value="3">★★★ — Bom</option>
+            <option value="2">★★ — Regular</option>
+            <option value="1">★ — Precisa melhorar</option>
+          </select>
+        </div>
+
+        <textarea id="textoAvaliacao" rows="3" placeholder="Conte como foi sua experiência..." required maxlength="500"></textarea>
+        <button class="botao primario" type="submit">Enviar avaliação</button>
+      </form>
+
+      <p class="nota-demo">Somente clientes conectados podem avaliar pedidos entregues. Cada pedido pode receber uma avaliação verificada.</p>
+    </section>
+
+    <!-- Guia para montar um PC -->
+    <section class="secao guia-montagem" id="montar-pc">
+      <span class="etiqueta">GUIA DE MONTAGEM</span>
+      <h2>O que você precisa para montar um PC?</h2>
+      <p>Uma configuração completa normalmente reúne os componentes abaixo. Confira a compatibilidade entre as peças antes de comprar.</p>
+
+      <div class="grade-guia">
+        <article><strong>1. Processador</strong><span>É o cérebro do computador.</span><a href="#produtos" data-ir-categoria="Processadores">Ver processadores</a></article>
+        <article><strong>2. Placa-mãe</strong><span>Conecta e permite a comunicação entre os componentes.</span><a href="#produtos" data-ir-categoria="Placas-mãe">Ver placas-mãe</a></article>
+        <article><strong>3. Memória RAM</strong><span>Ajuda o sistema a executar tarefas simultaneamente.</span><a href="#produtos" data-ir-categoria="Memórias">Ver memórias</a></article>
+        <article><strong>4. Armazenamento</strong><span>SSD ou HD para guardar o sistema e seus arquivos.</span><a href="#produtos" data-ir-categoria="Memórias">Ver armazenamento</a></article>
+        <article><strong>5. Placa de vídeo</strong><span>Responsável pelo processamento gráfico dedicado.</span><a href="#produtos" data-ir-categoria="Placas de vídeo">Ver placas de vídeo</a></article>
+        <article><strong>6. Fonte</strong><span>Fornece energia adequada para todos os componentes.</span><a href="#produtos" data-ir-categoria="Fontes">Ver fontes</a></article>
+        <article><strong>7. Gabinete e refrigeração</strong><span>Abriga as peças e ajuda a manter a temperatura.</span><a href="#produtos" data-ir-categoria="Gabinetes">Ver gabinetes</a></article>
+        <article><strong>8. Monitor e periféricos</strong><span>Monitor, teclado, mouse e headset completam a estação.</span><a href="#produtos" data-ir-categoria="Monitores">Ver acessórios</a></article>
+      </div>
+
+      <p class="nota-compatibilidade"><strong>Dica:</strong> confira o soquete do processador, o padrão da memória RAM, o tamanho da placa-mãe, o espaço do gabinete e a potência/conectores da fonte. Os preços e produtos desta loja são demonstrativos.</p>
+    </section>
+
+    <!-- Recomendações -->
+    <section class="secao recomendacoes">
+      <div>
+        <span class="etiqueta">SUGESTÕES INTELIGENTES</span>
+        <h2>Recomendados para você</h2>
+        <p>Confira sugestões de produtos relacionados com o que você está procurando.</p>
+      </div>
+
+      <div class="recomendacao-box" id="recomendacoes">
+        <p>Escolha um produto para visualizar sugestões.</p>
+      </div>
+    </section>
+
+    <!-- Área do cliente -->
+    <section class="secao area-cliente" id="area-cliente">
+      <div class="cabecalho-secao">
+        <div>
+          <span class="etiqueta">CONTA BYTECOFFEE</span>
+          <h2>Área do cliente</h2>
+          <p>Entre ou crie sua conta para acessar suas compras, pagamentos e entregas.</p>
+          <div class="atalhos-cliente" id="atalhoEtapaCliente" aria-live="polite" hidden></div>
+        </div>
+      </div>
+
+      <div id="clienteDesconectado" class="cliente-painel">
+        <div class="cliente-form-coluna">
+          <h3>Já tenho uma conta</h3>
+          <form id="formLoginCliente" class="form-cliente">
+            <label>E-mail<input type="email" name="email" required autocomplete="email"></label>
+            <label>Senha<input type="password" name="senha" required autocomplete="current-password"></label>
+            <button class="botao primario" type="submit">Entrar na minha conta</button>
+          </form>
+        </div>
+
+        <div class="cliente-form-coluna">
+          <h3>Quero me cadastrar</h3>
+          <form id="formCadastroCliente" class="form-cliente">
+            <label>Nome completo<input name="nome" required minlength="3" autocomplete="name"></label>
+            <label>E-mail<input type="email" name="email" required autocomplete="email"></label>
+            <label>Telefone<input name="telefone" type="tel" autocomplete="tel"></label>
+            <label>Senha (mínimo 8 caracteres)<input name="senha" type="password" required minlength="8" autocomplete="new-password"></label>
+            <button class="botao primario" type="submit">Criar minha conta</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="clienteConectado" class="cliente-logado" hidden>
+        <div class="cliente-boas-vindas">
+          <div>
+            <span class="etiqueta">MINHA CONTA</span>
+            <h3 id="nomeClienteLogado">Olá!</h3>
+            <p id="emailClienteLogado"></p>
+            <span id="seloVipCliente" class="selo-vip-cliente" hidden>★ CLIENTE VIP</span>
+          </div>
+          <button id="sairContaCliente" class="botao botao-secundario" type="button">Sair da conta</button>
+        </div>
+
+        <div class="cliente-pedidos-topo">
+          <h3>Minhas compras</h3>
+          <button id="atualizarPedidosCliente" class="botao botao-secundario" type="button">Atualizar</button>
+        </div>
+
+        <div id="listaPedidosCliente" class="lista-pedidos-cliente">
+          <p>Carregando suas compras...</p>
+        </div>
+      </div>
+
+      <p id="statusContaCliente" class="status-conta-cliente" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Acompanhar pedido -->
+    <section class="secao acompanhar" id="acompanhar">
+      <div>
+        <span class="etiqueta">ÁREA DO CLIENTE</span>
+        <h2>Acompanhe seu pedido</h2>
+        <p>Informe o código do pedido e o e-mail usado na compra para consultar o andamento e o status do pagamento.</p>
+      </div>
+
+      <form id="formAcompanhar" class="form-acompanhar">
+        <label for="codigoConsulta">Código do pedido</label>
+        <input id="codigoConsulta" name="codigo" placeholder="Ex.: BM12345678" required>
+
+        <label for="emailConsulta">E-mail da compra</label>
+        <input id="emailConsulta" name="email" type="email" placeholder="voce@exemplo.com" required>
+
+        <button class="botao primario largura" type="submit">Consultar pedido</button>
+        <div id="resultadoAcompanhamento" class="resultado-acompanhamento" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <!-- Sobre -->
+    <section class="secao sobre" id="sobre">
+      <span class="etiqueta">SOBRE A BYTECOFFEE</span>
+      <h2>Comprar tecnologia pode ser mais fácil.</h2>
+
+      <p>
+        A ByteCoffee é um protótipo acadêmico de e-commerce.
+        O objetivo é reunir produtos de informática e
+        demonstrar como um assistente virtual e recomendações
+        podem ajudar o cliente.
+      </p>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="rodape-completo">
+    <div class="rodape-marca">
+      <a class="logo" href="#inicio"><span>BYTE</span>COFFEE<span class="ponto">.</span></a>
+    </div>
+
+    <div class="rodape-contatos">
+      <section class="rodape-bloco" aria-label="Localização da ByteCoffee">
+        <h3><span aria-hidden="true">⌖</span> Nossa localização</h3>
+        <p>Campinas – São Paulo, Brasil</p>
+        <a href="https://www.google.com/maps/search/?api=1&query=Campinas%2C%20SP" target="_blank" rel="noopener noreferrer">Ver Campinas no Google Maps ↗</a>
+      </section>
+
+      <section class="rodape-bloco" aria-label="Contato da ByteCoffee">
+        <h3><span aria-hidden="true">☎</span> Fale com a gente</h3>
+        <p>Telefone: <strong>(19) 98742-6315</strong></p>
+      </section>
+    </div>
+  </footer>
+
+  <!-- Botão do assistente -->
+  <button class="botao-chat" id="abrirChat" type="button">
+    ✦ <span>Assistente IA</span>
+  </button>
+
+  <!-- Janela do assistente -->
+  <aside class="painel-chat fechado" id="painelChat">
+    <div class="chat-topo">
+      <div>
+        <b>Assistente ByteCoffee</b>
+        <small>Ajuda para escolher suas peças</small>
+      </div>
+
+      <button id="fecharChat" type="button">×</button>
+    </div>
+
+    <div class="mensagens" id="mensagens">
+      <div class="mensagem bot">
+        Olá! Sou o assistente da ByteCoffee.
+        Posso ajudar você a encontrar produtos.
+        O que procura?
+      </div>
+    </div>
+
+    <div class="atalhos-chat" id="atalhosChat" aria-label="Perguntas rápidas">
+      <button type="button" data-pergunta="Quais são os produtos mais baratos?">Mais baratos</button>
+      <button type="button" data-pergunta="Quais processadores vocês têm?">Processadores</button>
+      <button type="button" data-pergunta="Pode me ajudar com os produtos do meu carrinho?">Meu carrinho</button>
+      <button type="button" data-pergunta="Como verificar a compatibilidade das peças?">Compatibilidade</button>
+    </div>
+
+    <form id="formChat">
+      <input id="entradaChat" placeholder="Digite sua dúvida..." autocomplete="off">
+      <button type="submit">Enviar</button>
+    </form>
+
+    <small class="aviso-chat">
+      Assistente demonstrativo baseado no catálogo da ByteCoffee.
+    </small>
+  </aside>
+
+  <!-- Carrinho -->
+  <div class="modal-fundo fechado" id="modalCarrinho">
+    <section class="modal">
+      <div class="modal-cabecalho">
+        <h2>Seu carrinho</h2>
+        <button id="fecharCarrinho" type="button">×</button>
+      </div>
+
+      <div id="itensCarrinho">
+        <p>Seu carrinho está vazio.</p>
+      </div>
+
+      <div class="total">
+        <b>Total</b>
+        <strong id="totalCarrinho">R$ 0,00</strong>
+      </div>
+
+      <button class="botao primario largura" id="iniciarCheckout" type="button">
+        Finalizar compra
+      </button>
+
+      <button class="botao botao-secundario largura" id="ajudaCarrinho" type="button">
+        Tirar dúvida com o assistente
+      </button>
+    </section>
+  </div>
+
+  <!-- Finalização da compra -->
+  <div class="modal-fundo fechado" id="modalCheckout">
+    <section class="modal modal-checkout" role="dialog" aria-modal="true" aria-labelledby="tituloCheckout">
+      <div class="modal-cabecalho">
+        <h2 id="tituloCheckout">Finalizar compra</h2>
+        <button type="button" id="fecharCheckout" aria-label="Fechar">×</button>
+      </div>
+
+      <div class="etapas-checkout">
+        <span class="etapa ativa">1. Identificação</span>
+        <span class="etapa">2. Endereço</span>
+        <span class="etapa">3. Pagamento</span>
+      </div>
+
+      <form id="formCheckout">
+        <div class="passo-checkout ativo" data-passo="1">
+          <h3>Seus dados</h3>
+          <p class="texto-apoio-checkout">Seus dados de identificação vêm da sua conta. Preencha ou atualize o telefone e informe o endereço de entrega.</p>
+
+          <label>Nome completo<input name="nome" required minlength="3" autocomplete="name"></label>
+          <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+          <label>Telefone<input name="telefone" type="tel" required autocomplete="tel" placeholder="(00) 00000-0000"></label>
+
+          <button class="botao primario largura avancar-checkout" type="button">Continuar para endereço</button>
+        </div>
+
+        <div class="passo-checkout" data-passo="2">
+          <h3>Endereço de entrega</h3>
+
+          <label>CEP
+            <input name="cep" id="cepCheckout" required inputmode="numeric"
+              autocomplete="postal-code" placeholder="00000-000" maxlength="9">
+            <small id="statusCep" class="status-cep" role="status" aria-live="polite">
+              Digite o CEP para preencher o endereço automaticamente.
+            </small>
+          </label>
+
+          <label>Rua / Avenida<input name="logradouro" required autocomplete="street-address"></label>
+
+          <div class="campos-duplos">
+            <label>Número<input name="numero" required></label>
+            <label>Complemento<input name="complemento"></label>
+          </div>
+
+          <label>Bairro<input name="bairro" required></label>
+
+          <div class="campos-duplos">
+            <label>Cidade<input name="cidade" required autocomplete="address-level2"></label>
+            <label>UF<input name="estado" required maxlength="2" autocomplete="address-level1"></label>
+          </div>
+
+          <div id="resultadoFrete" class="resultado-frete" aria-live="polite">
+            Informe o CEP para calcular o frete estimado.
+          </div>
+
+          <div class="acoes-checkout">
+            <button class="botao botao-secundario voltar-checkout" type="button">Voltar</button>
+            <button class="botao primario avancar-checkout" type="button">Continuar para pagamento</button>
+          </div>
+        </div>
+
+        <div class="passo-checkout" data-passo="3">
+          <h3>Forma de pagamento</h3>
+
+          <div class="checkout-cupom">
+            <label for="cupomCheckout">Tem um cupom de desconto?</label>
+            <div class="checkout-cupom-linha">
+              <input id="cupomCheckout" type="text" placeholder="Digite seu cupom" autocomplete="off" maxlength="20">
+              <button type="button" class="botao botao-secundario" id="aplicarCupom">Aplicar cupom</button>
+            </div>
+            <small id="statusCupomCheckout" role="status" aria-live="polite">Cupons disponíveis: BYTE5, HARD30 e VIP10.</small>
+          </div>
+
+          <label class="opcao-pagamento"><input type="radio" name="pagamento" value="PIX" required> PIX <small>Pagamento demonstrativo</small></label>
+          <label class="opcao-pagamento"><input type="radio" name="pagamento" value="Cartão de crédito"> Cartão de crédito <small>Não informe dados reais do cartão neste protótipo</small></label>
+          <label class="opcao-pagamento"><input type="radio" name="pagamento" value="Boleto"> Boleto bancário <small>Código de barras demonstrativo</small></label>
+
+          <div id="detalhesPagamento" class="detalhes-pagamento" aria-live="polite">
+            <p>Selecione uma forma de pagamento para visualizar as instruções.</p>
+          </div>
+
+          <div class="resumo-checkout" id="resumoCheckout"></div>
+          <p class="aviso-seguranca">Este projeto é acadêmico: nenhum pagamento real será processado.</p>
+
+          <div class="acoes-checkout">
+            <button class="botao botao-secundario voltar-checkout" type="button">Voltar</button>
+            <button class="botao primario" type="submit">Confirmar pedido</button>
+          </div>
+        </div>
+      </form>
+
+      <div id="pedidoConcluido" class="pedido-concluido" hidden></div>
+    </section>
+  </div>
+
+  <!-- Bibliotecas para gerar QR Code e código de barras demonstrativos -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js" defer></script>
+  <script src="js/script.js" defer></script>
+
+</body>
+</html>
