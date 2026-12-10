@@ -2100,3 +2100,38 @@ input:focus-visible {
 .recuperacao-topo { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
 @media(max-width:900px) { .acoes-topo { flex-wrap:wrap; } }
 @media(max-width:700px) { .acoes-topo { gap:6px; } .acoes-topo .botao-conta-topo span { display:none; } .acoes-topo .botao-carrinho { padding:9px 10px; } }
+
+
+/* Áreas separadas: ficam ocultas até o usuário escolher Cliente ou Admin. */
+#area-cliente[hidden],
+#area-admin[hidden] {
+  display: none !important;
+}
+
+/* Mantém Cliente, Admin e Carrinho organizados no cabeçalho. */
+.acoes-topo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.acoes-topo button {
+  min-height: 42px;
+}
+
+.botao-conta-topo,
+.botao-carrinho {
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .acoes-topo {
+    gap: 6px;
+  }
+
+  .acoes-topo .botao-conta-topo span {
+    display: none;
+  }
+}

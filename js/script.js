@@ -1744,7 +1744,14 @@ setInterval(() => {
 document.querySelectorAll('a[href="#area-cliente"]').forEach(link => link.addEventListener('click', () => { const area=document.getElementById('area-cliente'); if(area) area.hidden=false; }));
 document.getElementById('abrirAreaCliente')?.addEventListener('click', () => {
   const area = document.getElementById('area-cliente');
-  if (area) { area.hidden = false; area.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  const admin = document.getElementById('area-admin');
+  if (!area) return;
+
+  const vaiAbrir = area.hidden;
+  area.hidden = !vaiAbrir;
+  if (admin) admin.hidden = true;
+
+  if (vaiAbrir) area.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 // Recuperação de senha por link enviado ao e-mail cadastrado.
 const painelRecuperacao = document.getElementById('painelRecuperacaoSenha');
@@ -1806,4 +1813,14 @@ formAdmin?.addEventListener('submit', async e => {
   catch(err){statusAdmin.textContent=err.message;} finally{b.disabled=false;}
 });
 document.getElementById('sairAdmin')?.addEventListener('click',()=>{localStorage.removeItem(chaveTokenAdmin);formAdmin.hidden=false;formAdmin.reset();painelEstoque.hidden=true;statusAdmin.textContent='Sessão administrativa encerrada.';});
-document.getElementById('abrirAreaAdminRodape')?.addEventListener('click',()=>{const a=document.getElementById('area-admin');a.hidden=false;a.scrollIntoView({behavior:'smooth'});});
+document.getElementById('abrirAreaAdminRodape')?.addEventListener('click', () => {
+  const area = document.getElementById('area-admin');
+  const cliente = document.getElementById('area-cliente');
+  if (!area) return;
+
+  const vaiAbrir = area.hidden;
+  area.hidden = !vaiAbrir;
+  if (cliente) cliente.hidden = true;
+
+  if (vaiAbrir) area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});

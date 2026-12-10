@@ -591,5 +591,22 @@
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js" defer></script>
   <script src="js/script.js" defer></script>
 
+  <!-- Alterna entre as áreas sem deixar as duas abertas ao mesmo tempo. -->
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const areaCliente = document.getElementById("area-cliente");
+      const areaAdmin = document.getElementById("area-admin");
+      const botaoCliente = document.getElementById("abrirAreaCliente");
+      const botaoAdmin = document.getElementById("abrirAreaAdminRodape");
+
+      // Abre a área do cliente quando o usuário chega pelo link de redefinição.
+      const parametros = new URLSearchParams(window.location.search);
+      if (parametros.has("resetToken") || window.location.hash === "#area-cliente") {
+        areaAdmin.hidden = true;
+        areaCliente.hidden = false;
+      }
+    });
+  </script>
+
 </body>
 </html>
