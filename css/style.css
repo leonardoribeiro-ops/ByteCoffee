@@ -623,7 +623,8 @@ footer small {
   border-radius: 30px;
   font-weight: bold;
   box-shadow: 0 5px 25px #00c8ff50;
-  z-index: 5;
+  z-index: 1001;
+  cursor: pointer;
 }
 
 .botao-chat:hover {
@@ -644,7 +645,7 @@ footer small {
   border-radius: 15px;
   overflow: hidden;
   box-shadow: 0 10px 40px #0008;
-  z-index: 10;
+  z-index: 1002;
 }
 
 .chat-topo {
@@ -2134,4 +2135,85 @@ input:focus-visible {
   .acoes-topo .botao-conta-topo span {
     display: none;
   }
+}
+
+/* Novo rodapé: quatro acessos principais e as demais opções no subrodapé. */
+.rodape-completo {
+  margin-top: 60px;
+  padding: 28px max(5%, calc((100% - 1200px) / 2)) 0;
+  background: #0b1422;
+  border-top: 1px solid rgba(0, 200, 255, .22);
+}
+.rodape-acoes {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 8px 0 28px;
+}
+.rodape-acoes button {
+  min-height: 46px;
+  padding: 11px 18px;
+  font: inherit;
+  cursor: pointer;
+}
+.rodape-acoes .botao-carrinho {
+  border: 1px solid rgba(0, 200, 255, .55);
+  border-radius: 10px;
+  background: rgba(0, 200, 255, .1);
+  color: var(--texto, #f1f5f9);
+}
+.rodape-sub {
+  padding: 24px 0 18px;
+  border-top: 1px solid rgba(154, 171, 192, .18);
+  text-align: center;
+}
+.subrodape-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin: 20px 0 26px;
+}
+.subrodape-links a,
+.rodape-bloco a {
+  color: var(--destaque, #00c8ff);
+  text-decoration: none;
+}
+.subrodape-links a:hover,
+.rodape-bloco a:hover { text-decoration: underline; }
+.rodape-contatos {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 35px;
+}
+.rodape-bloco { min-width: 220px; }
+.rodape-bloco h3 { margin-bottom: 8px; }
+.rodape-bloco p { margin: 6px 0; color: var(--suave, #9aabc0); }
+.rodape-direitos {
+  margin: 25px 0 0;
+  padding: 15px 0;
+  border-top: 1px solid rgba(154, 171, 192, .12);
+  color: var(--suave, #9aabc0);
+  font-size: 13px;
+}
+#acompanhar[hidden] { display: none !important; }
+@media (max-width: 600px) {
+  .rodape-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .rodape-acoes button { width: 100%; padding: 10px 7px; font-size: 13px; white-space: normal; }
+  .subrodape-links { gap: 12px 16px; }
+  .rodape-contatos { gap: 20px; }
+}
+
+/* Aviso sobre o envio do comprovante por e-mail */
+.status-email-compra {
+  padding: 12px 14px;
+  margin: 14px 0;
+  border: 1px solid rgba(0, 200, 255, 0.35);
+  border-radius: 10px;
+  background: rgba(0, 200, 255, 0.08);
+  color: inherit;
+  line-height: 1.5;
 }
