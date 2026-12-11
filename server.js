@@ -339,7 +339,7 @@ app.post('/api/pedidos', async (req, res) => {
       }
       throw erroReserva;
     }
-    res.status(201).json({ mensagem: 'Pedido salvo no banco de dados.', pedido: { codigo, subtotal, desconto, frete, frete_info: freteInfo, total, status: pedido.status, pagamento: 'pendente', criado_em: pedido.criado_em.toISOString() } });
+    res.status(201).json({ mensagem: 'Pedido salvo no banco de dados. A confirmação por e-mail será enviada depois que o pagamento for confirmado.', pedido: { codigo, subtotal, desconto, frete, frete_info: freteInfo, total, status: pedido.status, pagamento: 'pendente', criado_em: pedido.criado_em.toISOString() } });
   } catch (e) { console.error('Pedido:', e); res.status(400).json({ erro: e.message || 'Não foi possível registrar o pedido.' }); }
 });
 // Confirmação demonstrativa do pagamento. Não realiza cobrança real.
@@ -350,11 +350,44 @@ app.post('/api/clientes/pedidos/:codigo/confirmar-pagamento', async (req, res) =
   if (!pedido) return res.status(404).json({ erro: 'Pedido não encontrado na sua conta.' });
   if (pedido.status !== 'aguardando_pagamento') return res.status(400).json({ erro: 'Este pedido não está aguardando pagamento.' });
   const agora = new Date();
-  await pedidos.updateOne({ _id: pedido._id, status: 'aguardando_pagamento' }, {
+  const atualizacao = await pedidos.updateOne({ _id: pedido._id, status: 'aguardando_pagamento' }, {
     $set: { status: 'pago', 'pagamento.status': 'aprovado_simulado', atualizado_em: agora, proxima_etapa_em: new Date(agora.getTime() + INTERVALO_ETAPA_MS) },
     $push: { historico_status: { status: 'pago', em: agora, descricao: 'Pagamento confirmado (simulação acadêmica).' } }
   });
-  res.json({ mensagem: 'Pagamento confirmado na simulação. As próximas etapas serão atualizadas automaticamente a cada 1 minuto.', status: 'pago' });
+  if (!atualizacao.modifiedCount) return res.status(409).json({ erro: 'Este pagamento já foi confirmado ou o pedido mudou de status.' });
+
+  let emailEnviado = false;
+  try {
+    const escaparEmail = valor => String(valor ?? '').replace(/[&<>\"']/g, caractere => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[caractere]));
+    const listaItensEmail = (pedido.itens || []).map(item => `<li>${escaparEmail(item.nome_produto)} — ${Number(item.quantidade)} unidade(s) — ${Number(item.total_item).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</li>`).join('');
+    await enviarEmail(
+      usuario.email,
+      `Confirmação da compra ${pedido.codigo} - ByteCoffee`,
+      `<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#172438">
+        <h2>ByteCoffee</h2>
+        <h3>Pagamento confirmado!</h3>
+        <p>Olá, ${escaparEmail(usuario.nome)}! O pagamento do seu pedido foi confirmado.</p>
+        <p><strong>Código do pedido:</strong> ${escaparEmail(pedido.codigo)}</p>
+        <h3>Produtos</h3><ul>${listaItensEmail}</ul>
+        <p><strong>Total pago:</strong> ${Number(pedido.total).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+        <p><strong>Pagamento:</strong> ${escaparEmail(pedido.pagamento?.metodo || 'Não informado')} — confirmado.</p>
+        <p>Você pode acompanhar o andamento do pedido pela área de acompanhamento da ByteCoffee.</p>
+        <p style="color:#667085;font-size:12px">Este é um e-mail automático do projeto demonstrativo ByteCoffee. O pagamento foi confirmado em uma simulação acadêmica; nenhuma cobrança real foi realizada.</p>
+      </div>`
+    );
+    emailEnviado = true;
+    await pedidos.updateOne({ _id: pedido._id }, { $set: { email_confirmacao_enviado_em: new Date() } });
+  } catch (erroEmail) {
+    console.error('E-mail de confirmação após pagamento:', erroEmail.message);
+  }
+
+  res.json({
+    mensagem: emailEnviado
+      ? 'Pagamento confirmado na simulação. A confirmação da compra foi enviada para seu e-mail.'
+      : 'Pagamento confirmado na simulação, mas não foi possível enviar o e-mail. Confira as configurações SMTP do servidor.',
+    emailEnviado,
+    status: 'pago'
+  });
 });
 
 // O servidor avança automaticamente: em separação -> enviado -> em rota.

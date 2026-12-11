@@ -15,23 +15,13 @@
       <span>BYTE</span>COFFEE<span class="ponto">.</span>
     </a>
 
-    <nav>
-      <a href="#inicio">Início</a>
-      <a href="#produtos">Produtos</a>
-      <a href="#black-friday">Black Friday</a>
-      <a href="#cupons">Cupons</a>
-      <a href="#vip">Grupo VIP</a>
-      <a href="#avaliacoes">Avaliações</a>
-      <a href="#montar-pc">Montar PC</a>
-      <a href="#sobre">Sobre</a>
-      <a href="#acompanhar">Acompanhar pedido</a>
-    </nav>
-
     <div class="acoes-topo">
-      <button class="botao-conta-topo" id="abrirAreaCliente" type="button" aria-label="Abrir área do cliente" title="Área do cliente">♙ <span>Cliente</span></button>
-      <button class="botao-conta-topo botao-admin-topo" id="abrirAreaAdminRodape" type="button" aria-label="Abrir área administrativa" title="Área administrativa">⚙ <span>Admin</span></button>
-      <button class="botao-carrinho" id="abrirCarrinho" type="button">Carrinho <span id="quantidadeCarrinho">0</span></button>
+      <button class="botao-conta-topo" id="abrirAreaCliente" type="button" aria-label="Abrir ou fechar área do cliente" title="Área do cliente">♙ <span>Área do cliente</span></button>
+      <button class="botao-conta-topo botao-admin-topo" id="abrirAreaAdminRodape" type="button" aria-label="Abrir ou fechar área administrativa" title="Área administrativa">⚙ <span>Área admin</span></button>
+      <button class="botao-conta-topo" id="abrirAcompanharPedido" type="button" aria-label="Abrir ou fechar acompanhamento de pedidos" title="Acompanhar pedidos">▣ <span>Acompanhar pedidos</span></button>
+      <button class="botao-carrinho" id="abrirCarrinho" type="button">🛒 <span>Carrinho</span> <span id="quantidadeCarrinho">0</span></button>
     </div>
+
   </header>
 
   <main>
@@ -369,7 +359,7 @@
     </section>
 
     <!-- Acompanhar pedido -->
-    <section class="secao acompanhar" id="acompanhar">
+    <section class="secao acompanhar" id="acompanhar" hidden>
       <div>
         <span class="etiqueta">ÁREA DO CLIENTE</span>
         <h2>Acompanhe seu pedido</h2>
@@ -403,33 +393,45 @@
 
   </main>
 
-  <!-- Rodapé -->
+  <!-- Rodapé com as demais opções e informações -->
   <footer class="rodape-completo">
-    <div class="rodape-marca">
-      <a class="logo" href="#inicio"><span>BYTE</span>COFFEE<span class="ponto">.</span></a>
-    </div>
-
-    <div class="rodape-contatos">
-      <section class="rodape-bloco" aria-label="Localização da ByteCoffee">
-        <h3><span aria-hidden="true">⌖</span> Nossa localização</h3>
-        <p>Campinas – São Paulo, Brasil</p>
-        <a href="https://www.google.com/maps/search/?api=1&query=Campinas%2C%20SP" target="_blank" rel="noopener noreferrer">Ver Campinas no Google Maps ↗</a>
-      </section>
-
-      <section class="rodape-bloco" aria-label="Contato da ByteCoffee">
-        <h3><span aria-hidden="true">☎</span> Fale com a gente</h3>
-        <p>Telefone: <strong>(19) 98742-6315</strong></p>
-      </section>
+    <!-- Subrodapé com as demais opções e informações -->
+    <div class="rodape-sub">
+      <div class="rodape-marca">
+        <a class="logo" href="#inicio"><span>BYTE</span>COFFEE<span class="ponto">.</span></a>
+      </div>
+      <nav class="subrodape-links" aria-label="Outras opções do site">
+        <a href="#inicio">Início</a>
+        <a href="#produtos">Produtos</a>
+        <a href="#black-friday">Black Friday</a>
+        <a href="#cupons">Cupons</a>
+        <a href="#vip">Grupo VIP</a>
+        <a href="#avaliacoes">Avaliações</a>
+        <a href="#montar-pc">Montar PC</a>
+        <a href="#sobre">Sobre</a>
+      </nav>
+      <div class="rodape-contatos">
+        <section class="rodape-bloco" aria-label="Localização da ByteCoffee">
+          <h3><span aria-hidden="true">⌖</span> Nossa localização</h3>
+          <p>Campinas – São Paulo, Brasil</p>
+          <a href="https://www.google.com/maps/search/?api=1&query=Campinas%2C%20SP" target="_blank" rel="noopener noreferrer">Ver Campinas no Google Maps ↗</a>
+        </section>
+        <section class="rodape-bloco" aria-label="Contato da ByteCoffee">
+          <h3><span aria-hidden="true">☎</span> Fale com a gente</h3>
+          <p>Telefone: <strong>(19) 98742-6315</strong></p>
+        </section>
+      </div>
+      <p class="rodape-direitos">© ByteCoffee - Projeto demonstrativo de e-commerce.</p>
     </div>
   </footer>
 
   <!-- Botão do assistente -->
-  <button class="botao-chat" id="abrirChat" type="button">
-    ✦ <span>Assistente IA</span>
+  <button class="botao-chat" id="abrirChat" type="button" aria-label="Abrir ou fechar o Assistente ByteCoffee" aria-controls="painelChat" aria-expanded="false">
+    ✦ <span>Assistente ByteCoffee</span>
   </button>
 
   <!-- Janela do assistente -->
-  <aside class="painel-chat fechado" id="painelChat">
+  <aside class="painel-chat fechado" id="painelChat" aria-label="Assistente virtual ByteCoffee">
     <div class="chat-topo">
       <div>
         <b>Assistente ByteCoffee</b>

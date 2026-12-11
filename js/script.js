@@ -517,11 +517,13 @@ document.getElementById("fecharCarrinho").addEventListener("click", function() {
 // Abre e fecha o assistente
 document.getElementById("abrirChat").addEventListener("click", function() {
   painelChat.classList.toggle("fechado");
+  this.setAttribute("aria-expanded", String(!painelChat.classList.contains("fechado")));
 });
 
 // Fecha o assistente
 document.getElementById("fecharChat").addEventListener("click", function() {
   painelChat.classList.add("fechado");
+  document.getElementById("abrirChat").setAttribute("aria-expanded", "false");
 });
 
 // Ajuda do assistente no carrinho
@@ -535,7 +537,7 @@ document.getElementById("ajudaCarrinho").addEventListener("click", function() {
 
 });
 
-// ASSISTENTE BYTE MIND
+// ASSISTENTE BYTECOFFEE
 // Atendimento local baseado no catálogo real da loja (não usa uma API externa).
 function normalizarTexto(texto) {
   return String(texto || "")
@@ -555,7 +557,7 @@ function responderAssistente(pergunta) {
 
   // Cumprimentos e apresentação
   if (/^(oi|ola|bom dia|boa tarde|boa noite|e ai|tudo bem)[!. ]*$/.test(texto)) {
-    return "Olá! Sou o assistente da ByteMind. Posso ajudar a encontrar produtos, comparar preços, consultar seu carrinho e explicar compatibilidade de peças. O que você precisa?";
+    return "Olá! Sou o assistente da ByteCoffee. Posso ajudar a encontrar produtos, comparar preços, consultar seu carrinho e explicar compatibilidade de peças. O que você precisa?";
   }
   if (texto.includes("ajuda") || texto.includes("o que voce faz") || texto.includes("como funciona")) {
     return "Posso ajudar com: encontrar produtos por categoria ou nome, consultar preços, comparar opções, sugerir peças para seu computador e verificar o conteúdo do carrinho. Também posso explicar conceitos básicos de hardware.";
@@ -1223,6 +1225,7 @@ formCheckout.addEventListener("submit", async function(evento) {
     concluido.innerHTML = `
       <h3>Pedido registrado com sucesso!</h3>
       <p>Pedido <strong>${escaparHTML(pedido.codigo)}</strong></p>
+      <p class="status-email-compra">${escaparHTML(resultado.avisoEmail || "A confirmação da compra será enviada para seu e-mail, se o SMTP estiver configurado.")}</p>
       <p>Subtotal: ${moeda(Number(pedidoSalvo.subtotal))}</p>
       <p>Frete: ${Number(pedidoSalvo.frete) ? moeda(Number(pedidoSalvo.frete)) : "Grátis"}</p>
       ${Number(pedidoSalvo.desconto) ? `<p>Desconto: <strong>-${moeda(Number(pedidoSalvo.desconto))}</strong></p>` : ""}
@@ -1574,9 +1577,17 @@ async function carregarPedidosCliente(silencioso = false) {
       try {
         const r = await fetch(`/api/clientes/pedidos/${encodeURIComponent(botao.dataset.codigo)}/confirmar-entrega`, { method:'POST', headers:cabecalhoAutenticado() });
         const d = await r.json(); if (!r.ok) throw new Error(d.erro || 'Não foi possível confirmar a entrega.');
+        // Atualiza a lista de pedidos e libera o pedido recém-entregue no formulário.
+        assinaturaPedidosCliente = '';
         await carregarPedidosCliente();
-        const seletor = document.getElementById('pedidoAvaliacao'); if (seletor) seletor.value = botao.dataset.codigo;
-        document.getElementById('formAvaliacao')?.scrollIntoView({ behavior:'smooth', block:'start' });
+        const seletor = document.getElementById('pedidoAvaliacao');
+        if (seletor) seletor.value = botao.dataset.codigo;
+        const formularioAvaliacao = document.getElementById('formAvaliacao');
+        if (formularioAvaliacao) {
+          history.replaceState(null, '', location.pathname + '#formAvaliacao');
+          formularioAvaliacao.scrollIntoView({ behavior:'smooth', block:'center' });
+          document.getElementById('notaAvaliacao')?.focus({ preventScroll:true });
+        }
         mostrarAviso(d.mensagem);
       } catch (e) { mostrarAviso(e.message); botao.disabled = false; botao.textContent = 'Confirmar que recebi a entrega'; }
     }));
@@ -1603,7 +1614,7 @@ function definirDestinoEtapaCliente(pedidos) {
   }
   const codigo = encodeURIComponent(pedido.codigo);
   if (pedido.status === "entregue" && !pedido.avaliado) {
-    atalho.innerHTML = `<a class="botao primario" href="#avaliacoes" data-destino-etapa="avaliar">Seu pedido foi entregue! Avaliar compra →</a>`;
+    atalho.innerHTML = `<a class="botao primario" href="#formAvaliacao" data-destino-etapa="avaliar">Seu pedido foi entregue! Avaliar compra →</a>`;
     atalho.hidden = false;
     return { destino: document.getElementById("formAvaliacao"), tipo: "avaliar", codigo: pedido.codigo };
   }
@@ -1750,6 +1761,8 @@ document.getElementById('abrirAreaCliente')?.addEventListener('click', () => {
   const vaiAbrir = area.hidden;
   area.hidden = !vaiAbrir;
   if (admin) admin.hidden = true;
+  const acompanhar = document.getElementById('acompanhar');
+  if (acompanhar) acompanhar.hidden = true;
 
   if (vaiAbrir) area.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
@@ -1789,6 +1802,21 @@ if (tokenRedefinicao && formSalvarSenha) {
   setTimeout(() => painelRecuperacao.scrollIntoView({behavior:'smooth', block:'center'}), 300);
 }
 
+// Abre e fecha o acompanhamento de pedidos pelo botão do cabeçalho.
+document.getElementById('abrirAcompanharPedido')?.addEventListener('click', () => {
+  const area = document.getElementById('acompanhar');
+  const cliente = document.getElementById('area-cliente');
+  const admin = document.getElementById('area-admin');
+  if (!area) return;
+
+  const vaiAbrir = area.hidden;
+  area.hidden = !vaiAbrir;
+  if (cliente) cliente.hidden = true;
+  if (admin) admin.hidden = true;
+
+  if (vaiAbrir) area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
 // Administração: token temporário assinado pelo servidor; nunca usa credenciais no JavaScript.
 const chaveTokenAdmin = 'bytecoffee_admin_token';
 const formAdmin = document.getElementById('formLoginAdmin');
@@ -1821,6 +1849,71 @@ document.getElementById('abrirAreaAdminRodape')?.addEventListener('click', () =>
   const vaiAbrir = area.hidden;
   area.hidden = !vaiAbrir;
   if (cliente) cliente.hidden = true;
+  const acompanhar = document.getElementById('acompanhar');
+  if (acompanhar) acompanhar.hidden = true;
 
   if (vaiAbrir) area.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
+
+
+// Botão para mostrar ou esconder a senha digitada.
+(function adicionarVisualizacaoSenha() {
+  const estilo = document.createElement("style");
+  estilo.textContent = `
+    .campo-senha-visivel {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .campo-senha-visivel input {
+      flex: 1;
+      min-width: 0;
+    }
+    .botao-mostrar-senha {
+      flex: 0 0 auto;
+      border: 1px solid rgba(154,171,192,.28);
+      border-radius: 8px;
+      background: #172438;
+      color: #00c8ff;
+      padding: 10px 12px;
+      cursor: pointer;
+      font: inherit;
+      line-height: 1;
+    }
+    .botao-mostrar-senha:hover {
+      border-color: #00c8ff;
+    }
+    .botao-mostrar-senha:focus-visible {
+      outline: 2px solid #00c8ff;
+      outline-offset: 2px;
+    }
+  `;
+  document.head.appendChild(estilo);
+
+  document.querySelectorAll('input[type="password"]').forEach((campo) => {
+    if (campo.dataset.botaoSenhaAdicionado === "true") return;
+    campo.dataset.botaoSenhaAdicionado = "true";
+
+    const grupo = document.createElement("div");
+    grupo.className = "campo-senha-visivel";
+    campo.parentNode.insertBefore(grupo, campo);
+    grupo.appendChild(campo);
+
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "botao-mostrar-senha";
+    botao.textContent = "👁";
+    botao.setAttribute("aria-label", "Mostrar senha");
+    botao.title = "Mostrar senha";
+
+    botao.addEventListener("click", () => {
+      const mostrar = campo.type === "password";
+      campo.type = mostrar ? "text" : "password";
+      botao.setAttribute("aria-label", mostrar ? "Ocultar senha" : "Mostrar senha");
+      botao.title = mostrar ? "Ocultar senha" : "Mostrar senha";
+    });
+
+    grupo.appendChild(botao);
+  });
+})();
