@@ -1,0 +1,45 @@
+BYTECOFFEE - ATUALIZAÇÃO
+
+Arquivos incluídos:
+- index.html
+- css/style.css
+- js/script.js
+- server.js
+- package.json
+- seed.json
+- .env.example
+
+MELHORIAS:
+1. Mostrar/ocultar senha nos campos de login, cadastro e redefinição.
+2. Recuperação de senha por link temporário (30 minutos), com token armazenado em hash no MongoDB.
+3. Assistente exibe até 5 cards para perguntas sobre produtos mais baratos, mais caros e recomendações; clicar leva ao produto na vitrine.
+4. E-mail de confirmação depois que o cliente confirma o pagamento simulado.
+5. Estoque real carregado da API, mostrado nos cards e verificado no carrinho.
+6. Backend já reserva estoque com atualização atômica ao registrar o pedido e devolve unidades se o pedido não puder ser gravado.
+
+IMPORTANTE SOBRE O E-MAIL:
+O servidor usa as variáveis SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS e SMTP_FROM.
+Você informou que elas já existem no Render. Confira se estão preenchidas corretamente.
+SMTP_FROM pode ser o endereço de envio ou algo como: ByteCoffee <email@provedor.com>.
+A redefinição de senha também precisa do SMTP funcionando.
+
+NO RENDER:
+1. Atualize os arquivos no repositório GitHub.
+2. O Build Command deve ser: npm install
+3. O Start Command deve ser: npm start
+4. Mantenha MONGO_URI, MONGO_DB e as variáveis SMTP no Environment.
+5. Opcional: APP_URL=https://bytecoffee.onrender.com
+6. Faça o deploy e confira os Logs.
+
+SEGURANÇA:
+- Não publique .env nem coloque credenciais no GitHub.
+- Não compartilhe MONGO_URI ou SMTP_PASS.
+- A confirmação de pagamento continua sendo uma simulação acadêmica; não existe cobrança real.
+- O estoque é reservado quando o pedido é registrado. O cliente só recebe o e-mail de compra confirmada depois de clicar em Confirmar pagamento (simulação).
+
+TESTES RECOMENDADOS:
+- Cadastro/login e botão Mostrar/Ocultar.
+- Esqueci minha senha: receber o link e redefinir a senha.
+- Perguntar ao assistente: "Quais são os produtos mais baratos?".
+- Adicionar ao carrinho até atingir o limite de estoque.
+- Finalizar um pedido e confirmar o pagamento simulado; verificar o e-mail.

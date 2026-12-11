@@ -1,0 +1,27 @@
+BYTECOFFEE - ATUALIZACAO
+
+Arquivos incluídos: index.html, css/style.css, js/script.js, server.js, package.json, package-lock.json, seed.json e .env.example.
+
+O que foi ajustado:
+- Botão Mostrar/Ocultar senha nos formulários de login, cadastro e redefinição.
+- Recuperação de senha por link enviado ao e-mail, com validade de 30 minutos e uso único.
+- Assistente com até cinco cards de produtos disponíveis, preço, imagem e botão Ver produto.
+- E-mail de confirmação depois que o cliente confirma o pagamento demonstrativo.
+- Estoque exibido na vitrine, carrinho e recomendações; o servidor já reserva o estoque de forma atômica e rejeita quantidade indisponível.
+
+IMPORTANTE - INSTALAÇÃO:
+1. Faça backup da pasta atual do ByteCoffee.
+2. Copie os arquivos desta atualização para a pasta do projeto, substituindo os mesmos arquivos.
+3. No Git Bash, dentro da pasta ByteCoffee, execute: npm install
+4. Teste localmente com npm start.
+5. Se estiver tudo certo, execute git status, git add ., git commit -m "Melhora senha, e-mail, IA e estoque" e git push.
+
+RENDER:
+- Build Command: npm install
+- Start Command: npm start
+- Mantenha MONGO_URI, MONGO_DB e as variáveis SMTP já cadastradas.
+- SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS e SMTP_FROM precisam estar corretas para os e-mails funcionarem.
+- APP_URL pode ser https://bytecoffee.onrender.com; se não estiver definida, o servidor usa RENDER_EXTERNAL_URL quando disponível.
+
+OBSERVAÇÃO:
+O pagamento continua sendo uma simulação acadêmica. O e-mail informa isso claramente e não representa cobrança real. O estoque é descontado quando o pedido é criado/reservado; o envio do e-mail ocorre quando o cliente confirma o pagamento simulado.

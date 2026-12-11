@@ -1577,9 +1577,17 @@ async function carregarPedidosCliente(silencioso = false) {
       try {
         const r = await fetch(`/api/clientes/pedidos/${encodeURIComponent(botao.dataset.codigo)}/confirmar-entrega`, { method:'POST', headers:cabecalhoAutenticado() });
         const d = await r.json(); if (!r.ok) throw new Error(d.erro || 'Não foi possível confirmar a entrega.');
+        // Atualiza a lista de pedidos e libera o pedido recém-entregue no formulário.
+        assinaturaPedidosCliente = '';
         await carregarPedidosCliente();
-        const seletor = document.getElementById('pedidoAvaliacao'); if (seletor) seletor.value = botao.dataset.codigo;
-        document.getElementById('formAvaliacao')?.scrollIntoView({ behavior:'smooth', block:'start' });
+        const seletor = document.getElementById('pedidoAvaliacao');
+        if (seletor) seletor.value = botao.dataset.codigo;
+        const formularioAvaliacao = document.getElementById('formAvaliacao');
+        if (formularioAvaliacao) {
+          history.replaceState(null, '', location.pathname + '#formAvaliacao');
+          formularioAvaliacao.scrollIntoView({ behavior:'smooth', block:'center' });
+          document.getElementById('notaAvaliacao')?.focus({ preventScroll:true });
+        }
         mostrarAviso(d.mensagem);
       } catch (e) { mostrarAviso(e.message); botao.disabled = false; botao.textContent = 'Confirmar que recebi a entrega'; }
     }));
@@ -1794,7 +1802,7 @@ if (tokenRedefinicao && formSalvarSenha) {
   setTimeout(() => painelRecuperacao.scrollIntoView({behavior:'smooth', block:'center'}), 300);
 }
 
-// Abre e fecha o acompanhamento de pedidos pelo botão do rodapé.
+// Abre e fecha o acompanhamento de pedidos pelo botão do cabeçalho.
 document.getElementById('abrirAcompanharPedido')?.addEventListener('click', () => {
   const area = document.getElementById('acompanhar');
   const cliente = document.getElementById('area-cliente');
@@ -1846,3 +1854,66 @@ document.getElementById('abrirAreaAdminRodape')?.addEventListener('click', () =>
 
   if (vaiAbrir) area.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
+
+
+// Botão para mostrar ou esconder a senha digitada.
+(function adicionarVisualizacaoSenha() {
+  const estilo = document.createElement("style");
+  estilo.textContent = `
+    .campo-senha-visivel {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .campo-senha-visivel input {
+      flex: 1;
+      min-width: 0;
+    }
+    .botao-mostrar-senha {
+      flex: 0 0 auto;
+      border: 1px solid rgba(154,171,192,.28);
+      border-radius: 8px;
+      background: #172438;
+      color: #00c8ff;
+      padding: 10px 12px;
+      cursor: pointer;
+      font: inherit;
+      line-height: 1;
+    }
+    .botao-mostrar-senha:hover {
+      border-color: #00c8ff;
+    }
+    .botao-mostrar-senha:focus-visible {
+      outline: 2px solid #00c8ff;
+      outline-offset: 2px;
+    }
+  `;
+  document.head.appendChild(estilo);
+
+  document.querySelectorAll('input[type="password"]').forEach((campo) => {
+    if (campo.dataset.botaoSenhaAdicionado === "true") return;
+    campo.dataset.botaoSenhaAdicionado = "true";
+
+    const grupo = document.createElement("div");
+    grupo.className = "campo-senha-visivel";
+    campo.parentNode.insertBefore(grupo, campo);
+    grupo.appendChild(campo);
+
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "botao-mostrar-senha";
+    botao.textContent = "👁";
+    botao.setAttribute("aria-label", "Mostrar senha");
+    botao.title = "Mostrar senha";
+
+    botao.addEventListener("click", () => {
+      const mostrar = campo.type === "password";
+      campo.type = mostrar ? "text" : "password";
+      botao.setAttribute("aria-label", mostrar ? "Ocultar senha" : "Mostrar senha");
+      botao.title = mostrar ? "Ocultar senha" : "Mostrar senha";
+    });
+
+    grupo.appendChild(botao);
+  });
+})();
