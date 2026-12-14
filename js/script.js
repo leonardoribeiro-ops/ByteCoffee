@@ -755,7 +755,38 @@ async function atualizarCatalogoDaLoja() {
     if (!resposta.ok) throw new Error('Não foi possível atualizar o catálogo.');
     const catalogo = await resposta.json();
     if (Array.isArray(catalogo) && catalogo.length) {
-      produtos = catalogo.map(p => ({ ...p, preco: Number(p.preco), estoque: Number(p.estoque) || 0 }));
+      // Junta o catálogo local completo com os dados atuais do MongoDB.
+      // Assim, nenhum produto ou imagem local desaparece quando a API
+      // retorna uma lista menor. O estoque só é liberado quando existe
+      // registro correspondente no banco de dados.
+      const produtosLocaisPorId = new Map(
+        produtos.map(produto => [Number(produto.id), produto])
+      );
+      const produtosServidorPorId = new Map(
+        catalogo.map(produto => [Number(produto.id), produto])
+      );
+      const todosOsIds = new Set([
+        ...produtosLocaisPorId.keys(),
+        ...produtosServidorPorId.keys()
+      ]);
+
+      produtos = Array.from(todosOsIds).sort((a, b) => a - b).map(id => {
+        const local = produtosLocaisPorId.get(id) || {};
+        const servidor = produtosServidorPorId.get(id) || null;
+
+        return {
+          ...local,
+          ...(servidor || {}),
+          id,
+          nome: servidor?.nome || local.nome || 'Produto',
+          categoria: servidor?.categoria || local.categoria || 'Outros',
+          imagem: local.imagem || servidor?.imagem || '',
+          preco: Number(servidor?.preco ?? local.preco ?? 0),
+          // Itens ainda não cadastrados no banco aparecem, mas não podem
+          // ser comprados até que o estoque seja cadastrado pelo administrador.
+          estoque: servidor ? Math.max(0, Number(servidor.estoque) || 0) : 0
+        };
+      });
     }
   } catch (erro) {
     console.warn('Catálogo ao vivo indisponível; usando catálogo local.', erro);

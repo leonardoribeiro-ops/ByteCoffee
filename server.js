@@ -289,7 +289,21 @@ async function prepararBanco() {
       seed.products.map(item => ({
         updateOne: {
           filter: { id: item.id },
-          update: { $setOnInsert: item },
+          // Atualiza os dados do catálogo sem sobrescrever o estoque existente.
+          // Produtos novos começam sem estoque até o administrador cadastrar a quantidade.
+          update: {
+            $set: {
+              nome: item.nome,
+              descricao: item.descricao || '',
+              categoria_id: item.categoria_id,
+              preco: item.preco,
+              imagem: item.imagem,
+              ativo: item.ativo !== false
+            },
+            $setOnInsert: {
+              estoque: Number.isSafeInteger(item.estoque) ? item.estoque : 0
+            }
+          },
           upsert: true
         }
       })),
