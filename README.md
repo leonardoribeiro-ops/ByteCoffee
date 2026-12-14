@@ -41,3 +41,8 @@ RECURSOS DE SIMULACAO DE ENTREGA E FRETE
 - Depois de criar um pedido, confirme o pagamento demonstrativo na Área do Cliente. O servidor avança automaticamente as etapas e a tela atualiza sem precisar recarregar a página. Quando o pedido estiver em rota, confirme o recebimento para liberar a avaliação.
 FLUXO AUTOMÁTICO DE PEDIDOS (SIMULAÇÃO)
 Após registrar o pedido, o cliente deve clicar em “Confirmar pagamento (simulação)” na Área do Cliente. O sistema não cobra valores reais. A partir dessa confirmação, o status avança automaticamente a cada 1 minuto: Pagamento confirmado → Em separação → Enviado → Em rota. Quando estiver em rota, somente o cliente conectado pode clicar em “Confirmar que recebi a entrega”. Depois disso, o sistema direciona para a área de avaliações e seleciona o pedido entregue. As avaliações de demonstração são fictícias e aparecem com o selo “Exemplo demonstrativo” e a indicação “Conteúdo ilustrativo”; a média considera apenas compras verificadas.
+
+
+## Aviso automático de estoque zerado
+
+Quando uma venda reserva a última unidade de um produto, o servidor envia um aviso ao endereço configurado em `ADMIN_EMAIL`, usando o Resend. Configure `RESEND_API_KEY`, `EMAIL_FROM` e `ADMIN_EMAIL` no ambiente do Render. Consulte `AVISO_ESTOQUE_ADMIN.txt` para testar e entender a limitação do remetente de teste do Resend.

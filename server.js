@@ -156,6 +156,47 @@ async function enviarEmail(destinatario, assunto, html) {
   return resultado;
 }
 
+// Avisa o administrador quando uma venda deixa um produto sem nenhuma unidade.
+// O aviso é disparado somente na transição de estoque positivo para zero.
+async function avisarAdminEstoqueZerado(item) {
+  const destinatario = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+
+  if (!destinatario) {
+    console.warn('Aviso de estoque zerado não enviado: ADMIN_EMAIL não configurado.');
+    return false;
+  }
+
+  const escaparEmail = valor =>
+    String(valor ?? '').replace(/[&<>"']/g, caractere => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[caractere]);
+
+  await enviarEmail(
+    destinatario,
+    `ByteCoffee: produto sem estoque — ${item.nome_produto}`,
+    `
+      <div style="font-family:Arial,sans-serif;line-height:1.6;color:#172438">
+        <h2>Produto sem estoque</h2>
+        <p>Olá, administrador!</p>
+        <p>O produto abaixo acabou após uma venda e precisa ser reabastecido:</p>
+        <ul>
+          <li><strong>Produto:</strong> ${escaparEmail(item.nome_produto)}</li>
+          <li><strong>Código:</strong> ${escaparEmail(item.produto_id)}</li>
+          <li><strong>Estoque atual:</strong> 0 unidade(s)</li>
+        </ul>
+        <p>Acesse a área administrativa do ByteCoffee e atualize o estoque quando houver reposição.</p>
+        <p>Este aviso é automático.</p>
+      </div>
+    `
+  );
+
+  return true;
+}
+
 async function criarSessao(clienteId) {
   const token = crypto.randomBytes(32).toString('hex');
 
@@ -1099,18 +1140,36 @@ app.post('/api/pedidos', async (req, res) => {
 
     try {
       for (const item of conferidos) {
-        const reserva = await produtos.updateOne(
+        // Primeiro tenta consumir exatamente o saldo restante. Assim sabemos,
+        // de forma atômica, quando esta venda acabou com o estoque.
+        const reservaZerando = await produtos.updateOne(
           {
             id: item.produto_id,
             ativo: true,
-            estoque: { $gte: item.quantidade }
+            estoque: item.quantidade
           },
-          {
-            $inc: { estoque: -item.quantidade }
-          }
+          { $inc: { estoque: -item.quantidade } }
         );
 
-        if (!reserva.modifiedCount) {
+        if (reservaZerando.modifiedCount) {
+          reservas.push(item);
+          avisarAdminEstoqueZerado(item).catch(erroEmail => {
+            console.error('Aviso de estoque zerado ao administrador:', erroEmail.message);
+          });
+          continue;
+        }
+
+        // Se havia mais unidades que a quantidade comprada, reserva normalmente.
+        const reservaNormal = await produtos.updateOne(
+          {
+            id: item.produto_id,
+            ativo: true,
+            estoque: { $gt: item.quantidade }
+          },
+          { $inc: { estoque: -item.quantidade } }
+        );
+
+        if (!reservaNormal.modifiedCount) {
           throw new Error(
             `Estoque insuficiente para ${item.nome_produto}. Atualize o carrinho e tente novamente.`
           );

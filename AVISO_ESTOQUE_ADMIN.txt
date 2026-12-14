@@ -1,0 +1,26 @@
+AVISO AUTOMÁTICO DE ESTOQUE ZERADO — BYTECOFFEE
+
+O sistema envia um e-mail para o administrador quando uma venda reserva a última unidade de um produto. O aviso informa o nome e o código do produto e orienta a atualizar o estoque na área administrativa depois da reposição.
+
+CONFIGURAÇÃO NO RENDER
+1. Abra o serviço ByteCoffee no Render.
+2. Entre em Environment.
+3. Confira se estas variáveis estão configuradas:
+   RESEND_API_KEY = sua chave do Resend
+   EMAIL_FROM = ByteCoffee <onboarding@resend.dev> (ou remetente de domínio verificado)
+   ADMIN_EMAIL = endereço que receberá os avisos
+4. Salve e faça um novo deploy.
+
+IMPORTANTE SOBRE O RESEND
+Se sua conta ainda estiver no modo de teste e usar onboarding@resend.dev, o Resend só permite enviar para o endereço de e-mail autorizado/verificado da própria conta. Nesse caso, coloque esse mesmo endereço em ADMIN_EMAIL para testar. Para enviar avisos a outro endereço, será necessário verificar um domínio no Resend e usar um remetente desse domínio.
+
+COMO TESTAR
+1. Entre na área administrativa e coloque 1 unidade de um produto em estoque.
+2. Faça um pedido desse produto que consuma a última unidade.
+3. O estoque deve ficar em 0 e o administrador deve receber um e-mail avisando que o produto acabou.
+4. Depois da reposição, entre na área administrativa e informe a nova quantidade.
+
+O aviso é disparado somente quando uma venda muda o estoque de positivo para zero. Não são enviados e-mails repetidos em cada pedido enquanto o produto já está sem estoque.
+
+BANCO DE DADOS
+O ByteCoffee usa MongoDB. O arquivo banco_de_dados.sql é apenas um material SQL separado/de referência e não é necessário para o funcionamento do servidor MongoDB. Apagar esse arquivo não apaga os dados do MongoDB Atlas.
