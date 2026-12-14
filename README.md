@@ -1,48 +1,149 @@
-# ByteCoffee — versão MongoDB
+# ByteCoffee — E-commerce de Informática
 
-Esta versão substitui a conexão MySQL por MongoDB. O front-end foi mantido e as rotas existentes da área do cliente, pedidos, rastreamento e catálogo continuam disponíveis.
+O ByteCoffee é um projeto escolar de e-commerce demonstrativo de informática, desenvolvido para apresentar a venda de peças, periféricos e produtos relacionados à montagem de computadores.
 
-## Requisitos
+O projeto reúne catálogo de produtos, carrinho, área do cliente, administração, pedidos, rastreamento, avaliações e um assistente virtual demonstrativo.
+
+## 1. Tecnologias utilizadas
+
+- HTML5
+- CSS3
+- JavaScript
 - Node.js
-- MongoDB Community Server em execução (ou MongoDB Atlas)
-- MongoDB Compass (opcional, para visualizar os dados)
+- Express
+- MongoDB
+- MongoDB Compass
+- Resend para envio de e-mails
+- ViaCEP para consulta de CEP
 
-## Instalação
-1. Instale/inicie o MongoDB Community Server. O Compass sozinho não é o servidor do banco.
-2. Copie `.env.example` para `.env` (ou use as configurações padrão `mongodb://127.0.0.1:27017`).
-3. No terminal, dentro desta pasta, execute `npm install`.
-4. Execute `npm start`.
-5. Abra `http://localhost:3000`.
+## 2. Requisitos para executar
 
-Na inicialização, o sistema cria os índices e garante que as 10 categorias e os 44 produtos-base de `seed.json` existam no banco, sem duplicar os registros já cadastrados.
+- Node.js instalado.
+- MongoDB Community Server em execução ou uma conexão configurada com MongoDB Atlas.
+- MongoDB Compass (opcional, para visualizar os dados).
+- Navegador atualizado.
 
-## Coleções
-- `clientes`: contas, hash de senha e indicação VIP.
-- `sessoes`: sessões com expiração automática.
-- `categorias`: categorias do catálogo.
-- `produtos`: catálogo e estoque.
-- `pedidos`: pedido, endereço, itens e pagamento embutidos no documento.
-- `avaliacoes`: avaliações verificadas de pedidos entregues.
+**Importante:** o MongoDB Compass é uma ferramenta para visualizar e administrar os dados. Ele não substitui o servidor MongoDB.
 
-## Importante sobre dados antigos
-Os clientes e pedidos que estavam no MySQL não são transferidos automaticamente. Esta versão inicia com as coleções de clientes/pedidos vazias. Os 44 produtos do arquivo SQL fornecido foram convertidos para `seed.json` e serão cadastrados automaticamente. Guarde o arquivo `banco_de_dados.sql` como cópia de referência; ele não é executado pelo MongoDB.
+## 3. Estrutura principal do projeto
 
-## Atualizar status de pedido pelo MongoDB Compass
-Abra a coleção `pedidos`, localize o documento pelo campo `codigo` e altere `status` para um destes valores:
-`aguardando_pagamento`, `pago`, `em_separacao`, `enviado`, `em_rota`, `entregue`, `cancelado`.
+```text
+ByteCoffee/
+├── index.html
+├── server.js
+├── seed.json
+├── package.json
+├── package-lock.json
+├── README.md
+├── DOCUMENTACAO.md
+├── .env.example
+├── .gitignore
+├── css/
+│   └── style.css
+├── js/
+│   └── script.js
+└── tests/
+    └── catalogo.test.js
+```
 
-Os pagamentos são demonstrativos: não existe cobrança real nem confirmação automática por operadora.
+A pasta `tests` deve ser mantida caso esteja presente no projeto. A documentação completa também pode ser entregue em um arquivo Word separado.
+
+## 4. Instalação
+
+1. Instale e inicie o MongoDB Community Server ou configure o MongoDB Atlas.
+2. Copie o arquivo `.env.example` e crie um arquivo chamado `.env`.
+3. Preencha as variáveis de ambiente necessárias.
+4. Abra o terminal dentro da pasta do projeto.
+5. Execute:
+
+```bash
+npm install
+```
+
+6. Para iniciar o sistema, execute:
+
+```bash
+npm start
+```
+
+7. Abra o navegador e acesse:
+
+```text
+http://localhost:3000
+```
+
+## 5. Banco de dados
+
+O ByteCoffee utiliza MongoDB para armazenar as informações. As principais coleções são:
+
+| Coleção | Função |
+|---|---|
+| `clientes` | Armazena as contas dos clientes. |
+| `sessoes` | Controla as sessões de acesso. |
+| `categorias` | Armazena as categorias dos produtos. |
+| `produtos` | Armazena os produtos e o estoque. |
+| `pedidos` | Armazena os pedidos e seus dados. |
+| `avaliacoes` | Armazena as avaliações dos pedidos entregues. |
+
+O arquivo `seed.json` contém os dados iniciais do catálogo. Na inicialização, o sistema verifica os registros e cadastra os dados-base que ainda não existem.
+
+A versão atual do catálogo foi organizada com 56 produtos-base e 11 categorias.
+
+Os clientes e pedidos que estavam no banco MySQL antigo não são transferidos automaticamente para o MongoDB.
+
+## 6. Funcionalidades
+
+- Catálogo de produtos organizado por categorias.
+- Consulta de preços e disponibilidade.
+- Carrinho de compras.
+- Cadastro e login de clientes.
+- Recuperação de senha.
+- Área administrativa.
+- Consulta e gerenciamento de produtos e estoque.
+- Criação e acompanhamento de pedidos.
+- Simulação de confirmação de pagamento.
+- Simulação das etapas de entrega.
+- Consulta de CEP pelo ViaCEP.
+- Estimativa demonstrativa de frete.
+- Cupom demonstrativo `VIP10`.
+- Avaliações de pedidos entregues.
+- Assistente virtual demonstrativo.
+
+## 7. Simulações
+
+Algumas funções são demonstrativas e não representam operações comerciais reais:
+
+- O pagamento não realiza cobrança por uma instituição financeira.
+- O frete é uma estimativa acadêmica e não consulta transportadoras.
+- O rastreamento simula as etapas de entrega.
+- As avaliações identificadas como exemplos são fictícias.
+- O assistente virtual utiliza respostas demonstrativas do projeto.
+
+O frete grátis demonstrativo é aplicado a compras a partir de R$ 400,00.
+
+## 8. Envio de e-mails
+
+O projeto utiliza o Resend para o envio de e-mails, conforme as configurações do ambiente.
+
+As principais variáveis utilizadas são:
+
+- `RESEND_API_KEY`
+- `EMAIL_FROM`
+- `ADMIN_EMAIL`
+
+No modo de teste, o Resend possui limitações de destinatários. Para enviar mensagens a outros endereços, é necessário verificar um domínio no serviço.
+
+Não compartilhe sua chave de API nem o arquivo `.env`.
+
+## 9. Testes automatizados
+
+Caso a pasta de testes esteja presente e o comando esteja configurado no `package.json`, execute:
+
+bash
+npm test
 
 
-RECURSOS DE SIMULACAO DE ENTREGA E FRETE
-- O CEP e consultado pelo ViaCEP para preencher o endereco.
-- O frete e uma estimativa academica calculada por faixas de CEP, regiao, distancia aproximada a partir da loja em Campinas/SP e quantidade de itens. Compras a partir de R$ 400,00 recebem frete gratis demonstrativo. A loja fica na Av. da Saudade, 125 - Pte. Preta, Campinas - SP, 13041-670.
-- A estimativa nao consulta transportadoras e nao representa preco ou prazo real.
-- Depois de criar um pedido, confirme o pagamento demonstrativo na Área do Cliente. O servidor avança automaticamente as etapas e a tela atualiza sem precisar recarregar a página. Quando o pedido estiver em rota, confirme o recebimento para liberar a avaliação.
-FLUXO AUTOMÁTICO DE PEDIDOS (SIMULAÇÃO)
-Após registrar o pedido, o cliente deve clicar em “Confirmar pagamento (simulação)” na Área do Cliente. O sistema não cobra valores reais. A partir dessa confirmação, o status avança automaticamente a cada 1 minuto: Pagamento confirmado → Em separação → Enviado → Em rota. Quando estiver em rota, somente o cliente conectado pode clicar em “Confirmar que recebi a entrega”. Depois disso, o sistema direciona para a área de avaliações e seleciona o pedido entregue. As avaliações de demonstração são fictícias e aparecem com o selo “Exemplo demonstrativo” e a indicação “Conteúdo ilustrativo”; a média considera apenas compras verificadas.
+## 10. Documentação completa
 
+O arquivo `Documentacao_ByteCoffee.docx` contém a documentação detalhada do projeto, com as etapas de desenvolvimento, estrutura, tecnologias, banco de dados, API, funcionalidades, testes, publicação e limitações.
 
-## Aviso automático de estoque zerado
-
-Quando uma venda reserva a última unidade de um produto, o servidor envia um aviso ao endereço configurado em `ADMIN_EMAIL`, usando o Resend. Configure `RESEND_API_KEY`, `EMAIL_FROM` e `ADMIN_EMAIL` no ambiente do Render. Consulte `AVISO_ESTOQUE_ADMIN.txt` para testar e entender a limitação do remetente de teste do Resend.
