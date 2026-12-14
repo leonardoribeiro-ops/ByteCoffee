@@ -1,5 +1,5 @@
 // Lista de produtos da loja
-const produtos = [
+let produtos = [
   {
     id: 1,
     nome: "Processador Ryzen 5 5600",
@@ -292,7 +292,8 @@ function mostrarProdutos() {
     card.innerHTML = `
       ${produto.imagem ? `<div class="produto-imagem"><img src="${produto.imagem}" alt="${produto.nome}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="imagem-indisponivel">Imagem indisponível</div></div>` : `<div class="produto-icone" role="img" aria-label="${produto.nome}">${produto.icone || "🖥️"}</div>`}
       <small>${produto.categoria}</small><h3>${produto.nome}</h3><div class="preco">${moeda(produto.preco)}</div>
-      <button onclick="adicionarCarrinho(${produto.id})">Adicionar ao carrinho</button>
+      <p class="estoque-produto" style="font-size:13px;color:${Number(produto.estoque ?? 0) > 0 ? '#00a879' : '#c0392b'};margin:6px 0 10px">${Number(produto.estoque ?? 0) > 0 ? `Estoque disponível: ${Number(produto.estoque)} unidade(s)` : 'Produto indisponível no momento'}</p>
+      <button ${Number(produto.estoque ?? 0) <= 0 ? 'disabled' : ''} onclick="adicionarCarrinho(${produto.id})">${Number(produto.estoque ?? 0) > 0 ? 'Adicionar ao carrinho' : 'Sem estoque'}</button>
       <button onclick="verRecomendacoes(${produto.id})">Ver detalhes e sugestões</button>`;
     listaProdutos.appendChild(card);
   });
@@ -330,6 +331,12 @@ function adicionarCarrinho(id) {
   const item = carrinho.find(function(item) {
     return item.id === id;
   });
+
+  const quantidadeAtual = item ? item.quantidade : 0;
+  if (Number(produto.estoque ?? 0) <= quantidadeAtual) {
+    mostrarAviso('Quantidade indisponível no estoque.');
+    return;
+  }
 
   if (item) {
 
@@ -741,8 +748,20 @@ function mostrarAviso(texto) {
   }, 2200);
 }
 
-// Inicia a página
-mostrarProdutos();
+// Inicia a página com o catálogo e o estoque atualizados pelo servidor.
+(async function carregarCatalogoDaLoja() {
+  try {
+    const resposta = await fetch('/api/produtos');
+    if (!resposta.ok) throw new Error('Não foi possível atualizar o catálogo.');
+    const catalogo = await resposta.json();
+    if (Array.isArray(catalogo) && catalogo.length) {
+      produtos = catalogo.map(p => ({ ...p, preco: Number(p.preco), estoque: Number(p.estoque) || 0 }));
+    }
+  } catch (erro) {
+    console.warn('Catálogo ao vivo indisponível; usando catálogo local.', erro);
+  }
+  mostrarProdutos();
+})();
 atualizarCarrinho();
 
 
@@ -1214,7 +1233,8 @@ formCheckout.addEventListener("submit", async function(evento) {
       cliente: { nome: dados.nome, email: dados.email },
       pagamento: dados.pagamento,
       total: Number(pedidoSalvo.total),
-      status: "Aguardando pagamento"
+      status: "Aguardando pagamento",
+      pagamento_expira_em: pedidoSalvo.pagamento_expira_em
     };
     limparRascunhoCheckout();
 
@@ -1231,6 +1251,7 @@ formCheckout.addEventListener("submit", async function(evento) {
       ${Number(pedidoSalvo.desconto) ? `<p>Desconto: <strong>-${moeda(Number(pedidoSalvo.desconto))}</strong></p>` : ""}
       <p>Total: <strong>${moeda(pedido.total)}</strong></p>
       <p>Pagamento: ${escaparHTML(pedido.pagamento)} • Status: <strong>Aguardando confirmação</strong></p>
+      <p id="prazoPagamentoCheckout" style="font-weight:700;color:#c07800">Tempo para confirmar: 05:00</p>
       <div class="detalhes-pagamento pagamento-confirmado-na-tela">${detalhesPagamentoConfirmados}</div>
       <p class="aviso-seguranca">Protótipo acadêmico: nenhum valor será cobrado. Ao confirmar abaixo, o pagamento será marcado como simulado e o pedido avançará automaticamente a cada 1 minuto até ficar em rota.</p>
       <p>Depois que o pedido estiver em rota, confirme o recebimento na Área do Cliente para liberar a avaliação.</p>
@@ -1238,6 +1259,7 @@ formCheckout.addEventListener("submit", async function(evento) {
       <button type="button" class="botao botao-secundario largura" id="irAcompanharPedido">Acompanhar pedido</button>
       <button type="button" class="botao botao-secundario largura" id="encerrarCheckout">Fechar</button>
     `;
+    iniciarContagemPagamento(pedido.codigo, pedido.pagamento_expira_em, document.getElementById("prazoPagamentoCheckout"));
     carrinho = [];
     atualizarCarrinho();
     document.getElementById("encerrarCheckout").addEventListener("click", function() {
@@ -1537,6 +1559,20 @@ function etapaPedido(status) {
 }
 // Evita requisições simultâneas e redesenhos desnecessários durante a atualização automática.
 let assinaturaPedidosCliente = "";
+function iniciarContagemPagamento(codigo, expiraEm, elemento) {
+  if (!elemento || !expiraEm) return;
+  let intervalo;
+  const atualizar = () => {
+    const restante = Math.max(0, new Date(expiraEm).getTime() - Date.now());
+    const minutos = String(Math.floor(restante / 60000)).padStart(2, '0');
+    const segundos = String(Math.floor((restante % 60000) / 1000)).padStart(2, '0');
+    elemento.textContent = restante > 0 ? `Tempo para confirmar: ${minutos}:${segundos}` : 'Prazo encerrado. O pedido será cancelado automaticamente.';
+    if (restante <= 0) { clearInterval(intervalo); setTimeout(() => { assinaturaPedidosCliente = ''; carregarPedidosCliente(true); }, 1500); }
+  };
+  atualizar();
+  intervalo = setInterval(atualizar, 1000);
+}
+
 let requisicaoPedidosEmAndamento = false;
 let pedidosClienteAtuais = [];
 async function carregarPedidosCliente(silencioso = false) {
@@ -1558,10 +1594,23 @@ async function carregarPedidosCliente(silencioso = false) {
         <div class="pedido-cliente-cabecalho"><div><strong>Pedido ${escaparHTML(p.codigo)}</strong><small>${new Date(p.criado_em).toLocaleString("pt-BR")}</small></div>
           <span class="status-pedido-cliente">${escaparHTML(formatarStatusPedido(p.status))}</span></div>
         ${etapaPedido(p.status)}
+        ${p.status === "aguardando_pagamento" && p.pagamento_expira_em ? `<p class="prazo-pagamento-pedido" data-expira="${escaparHTML(p.pagamento_expira_em)}" style="font-weight:700;color:#c07800">Prazo para pagamento: calculando...</p>` : ""}
         <div class="pedido-cliente-itens">${p.itens.map(i=>`<p>${escaparHTML(i.nome_produto)} × ${i.quantidade} <strong>${moeda(Number(i.total_item))}</strong></p>`).join("")}</div>
         <div class="pedido-cliente-rodape"><span>Pagamento: ${escaparHTML(p.status_pagamento || "Pendente")}</span><strong>Frete: ${Number(p.frete) ? moeda(Number(p.frete)) : "Grátis"} • Total: ${moeda(Number(p.total))}</strong></div>
         ${p.status === "em_rota" ? `<button type="button" class="botao primario confirmar-entrega-pedido" data-codigo="${escaparHTML(p.codigo)}">Confirmar que recebi a entrega</button>` : p.status === "entregue" ? `<p class="etapa-finalizada">Entrega confirmada! Você já pode avaliar sua compra.</p><button type="button" class="botao botao-secundario avaliar-pedido-agora" data-codigo="${escaparHTML(p.codigo)}">Avaliar produto</button>` : p.status === "aguardando_pagamento" ? `<button type="button" class="botao botao-secundario confirmar-pagamento-pedido" data-codigo="${escaparHTML(p.codigo)}">Confirmar pagamento (simulação)</button>` : `<p class="etapa-finalizada">As próximas etapas serão atualizadas automaticamente.</p>`}
       </article>`).join("") : "<p class='vazio'>Você ainda não realizou compras. Seus pedidos aparecerão aqui depois da primeira compra.</p>";
+    area.querySelectorAll('.prazo-pagamento-pedido').forEach(el => {
+      const expira = el.dataset.expira;
+      const atualizarPrazo = () => {
+        const restante = Math.max(0, new Date(expira).getTime() - Date.now());
+        el.textContent = restante > 0 ? `Prazo para pagamento: ${String(Math.floor(restante / 60000)).padStart(2,'0')}:${String(Math.floor((restante % 60000) / 1000)).padStart(2,'0')}` : 'Prazo encerrado. Atualizando cancelamento...';
+      };
+      atualizarPrazo();
+      const relogio = setInterval(() => {
+        if (!el.isConnected) { clearInterval(relogio); return; }
+        atualizarPrazo();
+      }, 1000);
+    });
     // Mantém o atalho sincronizado com o status mais recente sem mover a tela.
     definirDestinoEtapaCliente(pedidosClienteAtuais);
     area.querySelectorAll('.confirmar-pagamento-pedido').forEach(botao => botao.addEventListener('click', async () => {

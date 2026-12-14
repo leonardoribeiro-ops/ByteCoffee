@@ -1,0 +1,16 @@
+BYTECOFFEE - ATUALIZAÇÃO DE ESTOQUE E PRAZO DE PAGAMENTO
+
+Arquivos:
+- server.js: reserva o estoque ao criar o pedido, define prazo de 5 minutos, cancela pedidos vencidos e devolve o estoque uma única vez.
+- js/script.js: carrega o catálogo real da API, mostra estoque disponível, bloqueia adicionar quando não há unidades e exibe contagem regressiva de pagamento.
+- index.html: cópia do HTML enviado, sem alterações.
+
+Como aplicar:
+1. Faça uma cópia de segurança dos arquivos atuais.
+2. Substitua server.js pelo server.js desta pasta.
+3. Substitua js/script.js pelo arquivo js/script.js desta pasta.
+4. Não precisa substituir o index.html; ele foi incluído apenas para manter a cópia dos arquivos enviados.
+5. Envie as alterações ao GitHub e aguarde o deploy do Render.
+
+Observação: pedidos criados antes desta atualização não têm prazo de expiração salvo e não serão cancelados por esta nova regra. Os pedidos novos terão 5 minutos.
+O pagamento continua sendo uma simulação acadêmica, sem cobrança real.

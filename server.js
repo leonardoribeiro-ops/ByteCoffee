@@ -193,6 +193,7 @@ const ORDEM_STATUS = [
 ];
 
 const INTERVALO_ETAPA_MS = 60 * 1000;
+const PRAZO_PAGAMENTO_MS = 5 * 60 * 1000;
 
 const NOMES_STATUS = {
   aguardando_pagamento: 'Aguardando pagamento',
@@ -585,6 +586,7 @@ app.get('/api/clientes/pedidos', async (req, res) => {
       frete: p.frete,
       total: p.total,
       status: p.status,
+      pagamento_expira_em: p.pagamento_expira_em || null,
       avaliado: avaliadas.has(p.codigo),
       historico_status: p.historico_status || [],
       criado_em: p.criado_em,
@@ -1073,7 +1075,9 @@ app.post('/api/pedidos', async (req, res) => {
       },
 
       criado_em: new Date(),
-      atualizado_em: new Date()
+      atualizado_em: new Date(),
+      pagamento_expira_em: new Date(Date.now() + PRAZO_PAGAMENTO_MS),
+      estoque_reposto: false
     };
 
     // Reserva o estoque com atualização atômica.
@@ -1124,7 +1128,8 @@ app.post('/api/pedidos', async (req, res) => {
         total,
         status: pedido.status,
         pagamento: 'pendente',
-        criado_em: pedido.criado_em.toISOString()
+        criado_em: pedido.criado_em.toISOString(),
+        pagamento_expira_em: pedido.pagamento_expira_em.toISOString()
       }
     });
   } catch (e) {
@@ -1165,6 +1170,10 @@ app.post('/api/clientes/pedidos/:codigo/confirmar-pagamento', async (req, res) =
   }
 
   const agora = new Date();
+  if (pedido.pagamento_expira_em && new Date(pedido.pagamento_expira_em) <= agora) {
+    await cancelarPedidoVencido(pedido, agora);
+    return res.status(400).json({ erro: 'O prazo de 5 minutos terminou. O pedido foi cancelado e o estoque voltou a ficar disponível.' });
+  }
 
   const atualizacao = await pedidos.updateOne(
     {
@@ -1266,11 +1275,34 @@ app.post('/api/clientes/pedidos/:codigo/confirmar-pagamento', async (req, res) =
   });
 });
 
+// Cancela pedidos sem pagamento após 5 minutos e devolve o estoque uma única vez.
+async function cancelarPedidoVencido(pedido, agora = new Date()) {
+  const resultado = await pedidos.updateOne(
+    { _id: pedido._id, status: 'aguardando_pagamento', estoque_reposto: { $ne: true }, pagamento_expira_em: { $lte: agora } },
+    { $set: { status: 'cancelado', 'pagamento.status': 'cancelado', estoque_reposto: true, atualizado_em: agora },
+      $push: { historico_status: { status: 'cancelado', em: agora, descricao: 'Pedido cancelado automaticamente: prazo de pagamento de 5 minutos encerrado.' } } }
+  );
+  if (!resultado.modifiedCount) return false;
+  for (const item of (pedido.itens || [])) {
+    await produtos.updateOne({ id: item.produto_id }, { $inc: { estoque: Number(item.quantidade) } });
+  }
+  return true;
+}
+
 // Avanço automático das etapas de entrega.
 async function processarEtapasAutomaticas() {
   if (!pedidos) return;
 
   const agora = new Date();
+
+  const pagamentosVencidos = await pedidos.find({
+    status: 'aguardando_pagamento',
+    pagamento_expira_em: { $lte: agora },
+    estoque_reposto: { $ne: true }
+  }).toArray();
+  for (const pedidoVencido of pagamentosVencidos) {
+    await cancelarPedidoVencido(pedidoVencido, agora);
+  }
 
   const pendentes = await pedidos.find({
     status: {
