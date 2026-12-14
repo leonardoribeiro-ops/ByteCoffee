@@ -246,55 +246,70 @@ const NOMES_STATUS = {
   cancelado: 'Cancelado'
 };
 
-function calcularFreteSimulado(uf, quantidade, subtotal) {
+function calcularFreteSimulado(cepInformado, uf, quantidade, subtotal) {
+  const cep = String(cepInformado || '').replace(/\D/g, '');
   const estado = String(uf || '').trim().toUpperCase();
 
-  const regioes = {
-    SE: ['SP', 'RJ', 'MG', 'ES'],
-    S: ['PR', 'SC', 'RS'],
-    CO: ['DF', 'GO', 'MT', 'MS'],
-    NE: ['AL', 'BA', 'CE', 'MA', 'PB', 'PE', 'PI', 'RN', 'SE'],
-    N: ['AC', 'AP', 'AM', 'PA', 'RO', 'RR', 'TO']
-  };
-
-  const bases = {
-    SE: 18.90,
-    S: 22.90,
-    CO: 26.90,
-    NE: 32.90,
-    N: 39.90
-  };
-
-  const regiao = Object.keys(regioes).find(
-    r => regioes[r].includes(estado)
-  );
-
-  if (!regiao) {
-    throw new Error('Informe uma UF brasileira válida para calcular o frete.');
+  if (!/^\d{8}$/.test(cep)) {
+    throw new Error('Informe um CEP com 8 números para calcular o frete.');
   }
 
+  // Faixas aproximadas a partir do CEP, usando Campinas/SP como origem.
+  // São valores acadêmicos de demonstração, não distâncias rodoviárias reais.
+  const prefixo = Number(cep.slice(0, 2));
+  let faixa;
+
+  if (estado === 'SP' && prefixo === 13) {
+    faixa = { regiao: 'Campinas e região', distancia: '0 a 120 km (estimativa)', base: 12.90, prazo: '1 a 3 dias úteis' };
+  } else if (estado === 'SP' && [12, 14].includes(prefixo)) {
+    faixa = { regiao: 'Interior próximo de São Paulo', distancia: '120 a 300 km (estimativa)', base: 19.90, prazo: '2 a 4 dias úteis' };
+  } else if (estado === 'SP') {
+    faixa = { regiao: 'Demais regiões de São Paulo', distancia: '150 a 650 km (estimativa)', base: 24.90, prazo: '2 a 5 dias úteis' };
+  } else {
+    const faixasPorEstado = {
+      RJ: { regiao: 'Rio de Janeiro', distancia: '350 a 700 km (estimativa)', base: 29.90, prazo: '3 a 6 dias úteis' },
+      MG: { regiao: 'Minas Gerais', distancia: '250 a 900 km (estimativa)', base: 29.90, prazo: '3 a 6 dias úteis' },
+      ES: { regiao: 'Espírito Santo', distancia: '650 a 950 km (estimativa)', base: 34.90, prazo: '4 a 7 dias úteis' },
+      PR: { regiao: 'Região Sul - Paraná', distancia: '400 a 850 km (estimativa)', base: 34.90, prazo: '4 a 7 dias úteis' },
+      SC: { regiao: 'Região Sul - Santa Catarina', distancia: '650 a 1.050 km (estimativa)', base: 39.90, prazo: '5 a 8 dias úteis' },
+      RS: { regiao: 'Região Sul - Rio Grande do Sul', distancia: '900 a 1.350 km (estimativa)', base: 44.90, prazo: '5 a 9 dias úteis' },
+      DF: { regiao: 'Centro-Oeste - Distrito Federal', distancia: '700 a 1.000 km (estimativa)', base: 39.90, prazo: '5 a 8 dias úteis' },
+      GO: { regiao: 'Centro-Oeste - Goiás', distancia: '650 a 1.100 km (estimativa)', base: 39.90, prazo: '5 a 8 dias úteis' },
+      MT: { regiao: 'Centro-Oeste - Mato Grosso', distancia: '1.000 a 1.600 km (estimativa)', base: 49.90, prazo: '6 a 10 dias úteis' },
+      MS: { regiao: 'Centro-Oeste - Mato Grosso do Sul', distancia: '700 a 1.200 km (estimativa)', base: 44.90, prazo: '5 a 9 dias úteis' },
+      BA: { regiao: 'Nordeste - Bahia', distancia: '1.000 a 1.700 km (estimativa)', base: 49.90, prazo: '6 a 10 dias úteis' },
+      SE: { regiao: 'Nordeste - Sergipe', distancia: '1.600 a 1.900 km (estimativa)', base: 54.90, prazo: '7 a 11 dias úteis' },
+      AL: { regiao: 'Nordeste - Alagoas', distancia: '1.700 a 2.000 km (estimativa)', base: 54.90, prazo: '7 a 11 dias úteis' },
+      PE: { regiao: 'Nordeste - Pernambuco', distancia: '1.800 a 2.200 km (estimativa)', base: 54.90, prazo: '7 a 11 dias úteis' },
+      PB: { regiao: 'Nordeste - Paraíba', distancia: '2.000 a 2.300 km (estimativa)', base: 59.90, prazo: '8 a 12 dias úteis' },
+      RN: { regiao: 'Nordeste - Rio Grande do Norte', distancia: '2.100 a 2.400 km (estimativa)', base: 59.90, prazo: '8 a 12 dias úteis' },
+      CE: { regiao: 'Nordeste - Ceará', distancia: '2.200 a 2.600 km (estimativa)', base: 59.90, prazo: '8 a 12 dias úteis' },
+      PI: { regiao: 'Nordeste - Piauí', distancia: '1.700 a 2.200 km (estimativa)', base: 59.90, prazo: '8 a 12 dias úteis' },
+      MA: { regiao: 'Nordeste - Maranhão', distancia: '2.000 a 2.500 km (estimativa)', base: 64.90, prazo: '9 a 13 dias úteis' },
+      AC: { regiao: 'Norte - Acre', distancia: '2.800 a 3.300 km (estimativa)', base: 69.90, prazo: '10 a 15 dias úteis' },
+      AP: { regiao: 'Norte - Amapá', distancia: '2.600 a 3.100 km (estimativa)', base: 69.90, prazo: '10 a 15 dias úteis' },
+      AM: { regiao: 'Norte - Amazonas', distancia: '2.600 a 3.200 km (estimativa)', base: 69.90, prazo: '10 a 15 dias úteis' },
+      PA: { regiao: 'Norte - Pará', distancia: '2.000 a 2.700 km (estimativa)', base: 64.90, prazo: '9 a 14 dias úteis' },
+      RO: { regiao: 'Norte - Rondônia', distancia: '2.000 a 2.600 km (estimativa)', base: 64.90, prazo: '9 a 14 dias úteis' },
+      RR: { regiao: 'Norte - Roraima', distancia: '3.000 a 3.500 km (estimativa)', base: 74.90, prazo: '11 a 16 dias úteis' },
+      TO: { regiao: 'Norte - Tocantins', distancia: '1.500 a 2.100 km (estimativa)', base: 59.90, prazo: '8 a 12 dias úteis' }
+    };
+    faixa = faixasPorEstado[estado];
+  }
+
+  if (!faixa) throw new Error('Informe uma UF brasileira válida para calcular o frete.');
+
   const qtd = Math.max(1, Math.min(99, Number(quantidade) || 1));
-
-  const valor = Number(subtotal) >= 1500
-    ? 0
-    : arredondar(bases[regiao] + Math.max(0, qtd - 1) * 3.50);
-
-  const prazos = {
-    SE: '2 a 5 dias úteis',
-    S: '3 a 6 dias úteis',
-    CO: '4 a 7 dias úteis',
-    NE: '5 a 9 dias úteis',
-    N: '6 a 12 dias úteis'
-  };
+  const freteGratis = Number(subtotal) >= 400;
+  const valor = freteGratis ? 0 : arredondar(faixa.base + Math.max(0, qtd - 1) * 3.50);
 
   return {
     valor,
-    regiao,
-    prazo_estimado: prazos[regiao],
-    modalidade: valor === 0
-      ? 'Frete grátis demonstrativo'
-      : 'Entrega padrão demonstrativa',
-    aviso: 'Simulação acadêmica: valor e prazo não são cotação de transportadora.'
+    regiao: faixa.regiao,
+    distancia_estimada: faixa.distancia,
+    prazo_estimado: faixa.prazo,
+    modalidade: freteGratis ? 'Frete grátis demonstrativo' : 'Entrega padrão demonstrativa',
+    aviso: 'Simulação acadêmica baseada em faixas de CEP e distância aproximada a partir de Campinas/SP. Não é cotação de transportadora.'
   };
 }
 
@@ -805,7 +820,7 @@ app.post('/api/frete', async (req, res) => {
       });
     }
 
-    res.json(calcularFreteSimulado(uf, quantidade, subtotal));
+    res.json(calcularFreteSimulado(cep, uf, quantidade, subtotal));
   } catch (e) {
     res.status(400).json({
       erro: e.message
@@ -1073,6 +1088,7 @@ app.post('/api/pedidos', async (req, res) => {
     desconto = arredondar(Math.min(subtotal, desconto));
 
     const freteInfo = calcularFreteSimulado(
+      endereco.cep,
       endereco.estado,
       conferidos.reduce((s, i) => s + i.quantidade, 0),
       subtotal

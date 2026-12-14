@@ -36,7 +36,7 @@ Os pagamentos são demonstrativos: não existe cobrança real nem confirmação 
 
 RECURSOS DE SIMULACAO DE ENTREGA E FRETE
 - O CEP e consultado pelo ViaCEP para preencher o endereco.
-- O frete e uma estimativa academica calculada pela regiao/UF e quantidade de itens. Compras a partir de R$ 1.500,00 recebem frete gratis demonstrativo.
+- O frete e uma estimativa academica calculada por faixas de CEP, regiao, distancia aproximada a partir da loja em Campinas/SP e quantidade de itens. Compras a partir de R$ 400,00 recebem frete gratis demonstrativo. A loja fica na Av. da Saudade, 125 - Pte. Preta, Campinas - SP, 13041-670.
 - A estimativa nao consulta transportadoras e nao representa preco ou prazo real.
 - Depois de criar um pedido, confirme o pagamento demonstrativo na Área do Cliente. O servidor avança automaticamente as etapas e a tela atualiza sem precisar recarregar a página. Quando o pedido estiver em rota, confirme o recebimento para liberar a avaliação.
 FLUXO AUTOMÁTICO DE PEDIDOS (SIMULAÇÃO)

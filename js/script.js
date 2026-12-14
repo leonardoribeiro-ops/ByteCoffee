@@ -923,7 +923,7 @@ async function calcularFreteCheckout() {
     if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível calcular o frete.');
     freteAtual = Number(dados.valor) || 0;
     freteInfoAtual = dados;
-    area.innerHTML = `<strong>${dados.valor === 0 ? 'Frete grátis' : 'Frete estimado: ' + moeda(freteAtual)}</strong><span>${escaparHTML(dados.modalidade)} • Prazo estimado: ${escaparHTML(dados.prazo_estimado)}</span><small>${escaparHTML(dados.aviso)}</small>`;
+    area.innerHTML = `<strong>${dados.valor === 0 ? 'Frete grátis' : 'Frete estimado: ' + moeda(freteAtual)}</strong><span>${escaparHTML(dados.regiao)} • Distância aproximada: ${escaparHTML(dados.distancia_estimada || 'não informada')}</span><span>${escaparHTML(dados.modalidade)} • Prazo estimado: ${escaparHTML(dados.prazo_estimado)}</span><small>${escaparHTML(dados.aviso)}</small>`;
     atualizarResumoCheckout();
     exibirDetalhesPagamento();
   } catch (erro) { freteAtual = 0; freteInfoAtual = null; area.textContent = erro.message; }
