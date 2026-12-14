@@ -748,8 +748,8 @@ function mostrarAviso(texto) {
   }, 2200);
 }
 
-// Inicia a página com o catálogo e o estoque atualizados pelo servidor.
-(async function carregarCatalogoDaLoja() {
+// Atualiza o catálogo e as quantidades disponíveis com os dados do servidor.
+async function atualizarCatalogoDaLoja() {
   try {
     const resposta = await fetch('/api/produtos');
     if (!resposta.ok) throw new Error('Não foi possível atualizar o catálogo.');
@@ -761,7 +761,8 @@ function mostrarAviso(texto) {
     console.warn('Catálogo ao vivo indisponível; usando catálogo local.', erro);
   }
   mostrarProdutos();
-})();
+}
+atualizarCatalogoDaLoja();
 atualizarCarrinho();
 
 
@@ -1245,7 +1246,7 @@ formCheckout.addEventListener("submit", async function(evento) {
     concluido.innerHTML = `
       <h3>Pedido registrado com sucesso!</h3>
       <p>Pedido <strong>${escaparHTML(pedido.codigo)}</strong></p>
-      <p class="status-email-compra">${escaparHTML(resultado.avisoEmail || "A confirmação da compra será enviada para seu e-mail, se o SMTP estiver configurado.")}</p>
+      <p class="status-email-compra">${escaparHTML(resultado.mensagem || "Pedido registrado. Confira seu e-mail para mais informações.")}</p>
       <p>Subtotal: ${moeda(Number(pedidoSalvo.subtotal))}</p>
       <p>Frete: ${Number(pedidoSalvo.frete) ? moeda(Number(pedidoSalvo.frete)) : "Grátis"}</p>
       ${Number(pedidoSalvo.desconto) ? `<p>Desconto: <strong>-${moeda(Number(pedidoSalvo.desconto))}</strong></p>` : ""}
@@ -1262,6 +1263,7 @@ formCheckout.addEventListener("submit", async function(evento) {
     iniciarContagemPagamento(pedido.codigo, pedido.pagamento_expira_em, document.getElementById("prazoPagamentoCheckout"));
     carrinho = [];
     atualizarCarrinho();
+    await atualizarCatalogoDaLoja();
     document.getElementById("encerrarCheckout").addEventListener("click", function() {
       modalCheckout.classList.add("fechado");
       formCheckout.reset();

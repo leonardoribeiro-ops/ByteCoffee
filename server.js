@@ -1117,8 +1117,55 @@ app.post('/api/pedidos', async (req, res) => {
       throw erroReserva;
     }
 
+    let emailPedidoEnviado = false;
+
+    try {
+      const escaparEmail = valor =>
+        String(valor ?? '').replace(/[&<>"']/g, caractere => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[caractere]));
+
+      const listaItensEmail = conferidos.map(item =>
+        `<li>${escaparEmail(item.nome_produto)} — ${Number(item.quantidade)} unidade(s) — ${Number(item.total_item).toLocaleString('pt-BR', {
+          style: 'currency',
+          currency: 'BRL'
+        })}</li>`
+      ).join('');
+
+      await enviarEmail(
+        usuario.email,
+        `Pedido recebido ${codigo} - aguardando pagamento | ByteCoffee`,
+        `<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#172438">
+          <h2>ByteCoffee</h2>
+          <h3>Seu pedido foi registrado!</h3>
+          <p>Olá, ${escaparEmail(usuario.nome)}! Recebemos seu pedido e ele está aguardando o pagamento.</p>
+          <p><strong>Código do pedido:</strong> ${escaparEmail(codigo)}</p>
+          <h3>Produtos</h3>
+          <ul>${listaItensEmail}</ul>
+          <p><strong>Total:</strong> ${total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+          <p><strong>Prazo para pagamento:</strong> 5 minutos, até ${pedido.pagamento_expira_em.toLocaleString('pt-BR')}.</p>
+          <p>O estoque dos produtos foi reservado. Se o pagamento não for confirmado dentro do prazo, o pedido será cancelado e os itens voltarão ao estoque.</p>
+          <p style="color:#667085;font-size:12px">Este é um e-mail automático do projeto demonstrativo ByteCoffee. O pagamento é simulado e nenhuma cobrança real foi realizada.</p>
+        </div>`
+      );
+      emailPedidoEnviado = true;
+      await pedidos.updateOne(
+        { codigo },
+        { $set: { email_pedido_enviado_em: new Date() } }
+      );
+    } catch (erroEmail) {
+      console.error('E-mail de pedido aguardando pagamento:', erroEmail.message);
+    }
+
     res.status(201).json({
-      mensagem: 'Pedido salvo no banco de dados. A confirmação por e-mail será enviada depois que o pagamento for confirmado.',
+      mensagem: emailPedidoEnviado
+        ? 'Pedido registrado! Enviamos um e-mail com o prazo de 5 minutos para pagamento.'
+        : 'Pedido registrado, mas não foi possível enviar o e-mail de aviso. O prazo de 5 minutos continua valendo.',
+      emailPedidoEnviado,
       pedido: {
         codigo,
         subtotal,
@@ -1178,7 +1225,8 @@ app.post('/api/clientes/pedidos/:codigo/confirmar-pagamento', async (req, res) =
   const atualizacao = await pedidos.updateOne(
     {
       _id: pedido._id,
-      status: 'aguardando_pagamento'
+      status: 'aguardando_pagamento',
+      pagamento_expira_em: { $gt: agora }
     },
     {
       $set: {
@@ -1284,8 +1332,42 @@ async function cancelarPedidoVencido(pedido, agora = new Date()) {
   );
   if (!resultado.modifiedCount) return false;
   for (const item of (pedido.itens || [])) {
-    await produtos.updateOne({ id: item.produto_id }, { $inc: { estoque: Number(item.quantidade) } });
+    await produtos.updateOne(
+      { id: item.produto_id },
+      { $inc: { estoque: Number(item.quantidade) } }
+    );
   }
+
+  try {
+    const escaparEmail = valor =>
+      String(valor ?? '').replace(/[&<>"']/g, caractere => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[caractere]));
+
+    await enviarEmail(
+      pedido.cliente?.email,
+      `Pedido ${pedido.codigo} cancelado - ByteCoffee`,
+      `<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#172438">
+        <h2>ByteCoffee</h2>
+        <h3>Prazo de pagamento encerrado</h3>
+        <p>Olá, ${escaparEmail(pedido.cliente?.nome || 'cliente')}! O pedido <strong>${escaparEmail(pedido.codigo)}</strong> foi cancelado porque o pagamento não foi confirmado dentro de 5 minutos.</p>
+        <p>Os produtos reservados foram devolvidos ao estoque e estão disponíveis novamente na loja.</p>
+        <p><strong>Valor do pedido:</strong> ${Number(pedido.total || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+        <p style="color:#667085;font-size:12px">Este é um aviso automático do projeto demonstrativo ByteCoffee. Nenhuma cobrança real foi realizada.</p>
+      </div>`
+    );
+    await pedidos.updateOne(
+      { _id: pedido._id },
+      { $set: { email_cancelamento_enviado_em: new Date() } }
+    );
+  } catch (erroEmail) {
+    console.error('E-mail de cancelamento automático:', erroEmail.message);
+  }
+
   return true;
 }
 
